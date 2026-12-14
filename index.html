@@ -142,6 +142,7 @@ input:disabled{opacity:.4}
 .set.done .splitw{display:none}
 .uni{display:flex;flex-direction:column;gap:3px}.uni input{padding:4px;height:36px;font-size:17px}
 .uni input:first-child{border-left:3px solid var(--accent)}.uni input:last-child{border-left:3px solid var(--partner)}
+.editban{background:rgba(240,196,25,.12);border:1px solid rgba(240,196,25,.45);color:var(--text);border-radius:10px;padding:8px 12px;font-size:13px;margin-bottom:10px}
 </style>
 <link rel="manifest" id="manifestLink">
 </head>
@@ -158,7 +159,7 @@ input:disabled{opacity:.4}
 <nav class="tabs" id="tabs"></nav>
 
 <script>
-const APP_VERSION='2026-12-14.14';
+const APP_VERSION='2026-12-14.15';
 /* ============ Data layer ============ */
 const STORE_KEY='liftlog.v1';
 const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
@@ -305,13 +306,13 @@ VIEWS.workout=()=>{
     <h2>Recent</h2>
     ${recent.length?`<div class="card" style="padding:4px 14px">${recent.map(compactRow).join('')}</div>`:'<div class="empty">No workouts yet. Tap Start to log your first one.</div>'}`;
   }
-  const mins=Math.floor((Date.now()-w.start)/60000);
-  return `<div class="row between"><div><input value="${esc(w.name)}" onchange="activeWorkout().name=this.value;save()" style="font-size:22px;font-weight:700;background:none;border:0;padding:4px 0"><div class="small muted"><input type="date" value="${w.date}" onchange="activeWorkout().date=this.value;save()" style="width:auto;padding:2px 6px;font-size:13px;background:none;border:0;color:var(--muted)"> · <span id="elapsed">${mins} min</span> · <span onclick="pickGym()" style="color:var(--accent)">📍 ${esc(curGym()?.name||'Set gym')}</span></div></div>
+  const mins=Math.floor((Date.now()-w.start)/60000),ed=!!w.editSnap;
+  return `${ed?`<div class="editban">Editing your workout from ${fmtDate(JSON.parse(w.editSnap).date)}. Changes save when you tap Save changes.</div>`:''}<div class="row between"><div><input value="${esc(w.name)}" onchange="activeWorkout().name=this.value;save()" style="font-size:22px;font-weight:700;background:none;border:0;padding:4px 0"><div class="small muted"><input type="date" value="${w.date}" onchange="activeWorkout().date=this.value;save()" style="width:auto;padding:2px 6px;font-size:13px;background:none;border:0;color:var(--muted)"> · <span id="elapsed">${mins} min</span> · <span onclick="pickGym()" style="color:var(--accent)">📍 ${esc(curGym()?.name||'Set gym')}</span></div></div>
     </div>
     ${w.entries.map((e,i)=>exerciseCard(w,e,i)).join('')}
-    <div class="actbar"><button class="btn ghost" onclick="pickExercise()">+ Add exercise</button><button class="btn green" onclick="finishWorkout()">Finish workout</button></div>
+    <div class="actbar"><button class="btn ghost" onclick="pickExercise()">+ Add exercise</button><button class="btn green" onclick="finishWorkout()">${ed?'Save changes':'Finish workout'}</button></div>
     <div class="field" style="margin-top:14px"><label>Notes</label><textarea rows="2" onchange="activeWorkout().notes=this.value;save()">${esc(w.notes||'')}</textarea></div>
-    <div class="row" style="margin-top:8px"><button class="btn ghost sm" onclick="saveAsRoutine()">Save as routine</button><button class="btn danger sm" onclick="discardWorkout()">Discard workout</button></div>`;
+    <div class="row" style="margin-top:8px"><button class="btn ghost sm" onclick="saveAsRoutine()">Save as routine</button><button class="btn danger sm" onclick="discardWorkout()">${ed?'Cancel changes':'Discard workout'}</button></div>`;
 };
 afterRender.workout=()=>{clearInterval(window._el);window._el=setInterval(()=>{const w=activeWorkout(),el=$('#elapsed');if(w&&el)el.textContent=Math.floor((Date.now()-w.start)/60000)+' min'},30000)};
 
@@ -335,12 +336,12 @@ function exerciseCard(w,e,i){
       <div class="num ${s.warm||e.warmup?'w':''}" onclick="setMenu(${i},${j})">${s.warm||e.warmup?'W':j+1}${(+s.half||+s.part)?`<div class="tiny" style="color:var(--accent);font-weight:600">${[+s.half?s.half+'½':'',+s.part?s.part+'p':''].filter(Boolean).join(' ')}</div>`:''}</div>
       ${(()=>{const c=s.done&&!s.warm&&!e.warmup?cmpSet(s,p):null;return c?`<div class="prev beat b-${c.c}" title="${p?esc(setStr(p)):''}">${c.c==='up'?'▲ ':c.c==='dn'?'▼ ':''}${c.t}</div>`:`<div class="prev" onclick="fillPrev(${i},${j})">${p?setStr(p):'—'}</div>`})()}
       ${uni?((s.splitw||(s.wl!==''&&s.wl!=null&&+s.wl!==+s.w))
-          ?`<div class="uni"><input inputmode="decimal" value="${s.w??''}" placeholder="R ${p?.w??''}" onchange="setVal(${i},${j},'w',this.value)"><input inputmode="decimal" value="${s.wl??''}" placeholder="L ${p?(lw(p)??''):(s.w||'')}" onchange="setVal(${i},${j},'wl',this.value)"></div>`
-          :`<div class="onew"><input inputmode="decimal" value="${s.w??''}" placeholder="${p?.w??''}" onchange="setVal(${i},${j},'w',this.value)"><button class="splitw" onclick="splitW(${i},${j})" aria-label="Different weight per side">R/L</button></div>`)
-       :bw?`<div class="row" style="gap:3px"><button class="mode m-${s.mode||'bw'}" onclick="cycleMode(${i},${j})">${MODE_LBL[s.mode||'bw']}</button><input inputmode="decimal" style="min-width:0" value="${s.mode==='bw'?'':s.w??''}" placeholder="${s.mode==='bw'?'—':p?.w??''}" ${s.mode==='bw'?'disabled':''} onchange="setVal(${i},${j},'w',this.value)"></div>`
-        :`<input inputmode="decimal" value="${s.w??''}" placeholder="${p?.w??''}" onchange="setVal(${i},${j},'w',this.value)">`}
-      ${uni?`<div class="unir"><input inputmode="numeric" aria-label="Right reps" value="${s.r??''}" placeholder="${p?.r??''}" onchange="setVal(${i},${j},'r',this.value)"><input inputmode="numeric" aria-label="Left reps" value="${s.l??''}" placeholder="${p?.l??p?.r??''}" onchange="setVal(${i},${j},'l',this.value)"></div>`
-        :`<input inputmode="numeric" value="${s.r??''}" placeholder="${p?.r??''}" onchange="setVal(${i},${j},'r',this.value)">`}
+          ?`<div class="uni"><input inputmode="decimal" value="${s.w??''}" placeholder="R ${p?.w??''}" data-s="${i}-${j}-w" onchange="setVal(${i},${j},'w',this.value)"><input inputmode="decimal" value="${s.wl??''}" placeholder="L ${p?(lw(p)??''):(s.w||'')}" data-s="${i}-${j}-wl" onchange="setVal(${i},${j},'wl',this.value)"></div>`
+          :`<div class="onew"><input inputmode="decimal" value="${s.w??''}" placeholder="${p?.w??''}" data-s="${i}-${j}-w" onchange="setVal(${i},${j},'w',this.value)"><button class="splitw" onclick="splitW(${i},${j})" aria-label="Different weight per side">R/L</button></div>`)
+       :bw?`<div class="row" style="gap:3px"><button class="mode m-${s.mode||'bw'}" onclick="cycleMode(${i},${j})">${MODE_LBL[s.mode||'bw']}</button><input inputmode="decimal" style="min-width:0" value="${s.mode==='bw'?'':s.w??''}" placeholder="${s.mode==='bw'?'—':p?.w??''}" ${s.mode==='bw'?'disabled':''} data-s="${i}-${j}-w" onchange="setVal(${i},${j},'w',this.value)"></div>`
+        :`<input inputmode="decimal" value="${s.w??''}" placeholder="${p?.w??''}" data-s="${i}-${j}-w" onchange="setVal(${i},${j},'w',this.value)">`}
+      ${uni?`<div class="unir"><input inputmode="numeric" aria-label="Right reps" value="${s.r??''}" placeholder="${p?.r??''}" data-s="${i}-${j}-r" onchange="setVal(${i},${j},'r',this.value)"><input inputmode="numeric" aria-label="Left reps" value="${s.l??''}" placeholder="${p?.l??p?.r??''}" data-s="${i}-${j}-l" onchange="setVal(${i},${j},'l',this.value)"></div>`
+        :`<input inputmode="numeric" value="${s.r??''}" placeholder="${p?.r??''}" data-s="${i}-${j}-r" onchange="setVal(${i},${j},'r',this.value)">`}
       <button class="chk" onclick="completeSet(${i},${j})">✓</button></div>${j===curJ?quickRow(i,j,uni,s):''}`}).join('')})()}
     ${uni?'<div class="tiny muted" style="margin:2px 4px">Reps: blue = right, purple = left. Leave left blank if it matches right. Tap R/L for a different weight per side.</div>':''}
     ${i===0?'<div class="tiny muted" style="margin:2px 4px">Tap a set number for half or partial reps, warm-up, or a note.</div>':''}
@@ -387,11 +388,11 @@ function cycleMode(i,j){const s=activeWorkout().entries[i].sets[j];const m={bw:'
 function addSet(i){const w=activeWorkout(),e=w.entries[i],p=e.sets[e.sets.length-1];e.sets.push({w:p?.w??'',r:p?.r??'',wl:p?.wl??'',l:p?.l??'',done:false,...(isBW(e.ex)?{mode:p?.mode||'bw'}:{})});save();render()}
 function removeSet(i){activeWorkout().entries[i].sets.pop();save();render()}
 /* later sets follow a change only if they were at the same value (typed, or shown from last time) */
-function setVal(i,j,k,v){const w=activeWorkout(),e=w.entries[i],s=e.sets[j],old=s[k];s[k]=v;
+function setVal(i,j,k,v){const w=activeWorkout(),e=w.entries[i],s=e.sets[j],old=s[k];s[k]=v;let needR=false;
   if((k==='w'||k==='mode')&&v!==''&&v!==old){const ps=prevSets(e,w.id);const eff=(x,t)=>x[k]!==''&&x[k]!=null?String(x[k]):(ps[t]?.[k]!=null?String(ps[t][k]):'');
     const oldEff=old!==''&&old!=null?String(old):(ps[j]?.[k]!=null?String(ps[j][k]):'');let changed=false;
-    for(let t=j+1;t<e.sets.length;t++){const x=e.sets[t];if(x.done)continue;if(eff(x,t)===oldEff){x[k]=v;changed=true}}
-    save();if(changed&&document.activeElement?.tagName!=='INPUT')render();else if(changed)setTimeout(render,0);return}
+    for(let t=j+1;t<e.sets.length;t++){const x=e.sets[t];if(x.done)continue;if(eff(x,t)===oldEff){x[k]=v;changed=true;const el=document.querySelector(`[data-s="${i}-${t}-${k}"]`);if(el)el.value=v;else if(k==='w')needR=true}}
+    save();if(k==='mode'&&changed)render();else if(needR)setTimeout(render,0);return}
   save()}
 function setMenu(i,j){const s=activeWorkout().entries[i].sets[j];
   const stepper=(k,label,help)=>`<div class="list-item"><div><div>${label}</div><div class="tiny muted">${help}</div></div><div class="row"><button class="btn ghost sm" onclick="bump(${i},${j},'${k}',-1)">−</button><b id="v-${k}" style="min-width:22px;text-align:center">${+s[k]||0}</b><button class="btn ghost sm" onclick="bump(${i},${j},'${k}',1)">+</button></div></div>`;
@@ -458,15 +459,32 @@ function toggleUni(i){const e=activeWorkout().entries[i];const v=!(e.uni??isUni(
 function toggleBlockWarm(i){const e=activeWorkout().entries[i];e.warmup=!e.warmup;save();closeSheet();render()}
 function addWorkingBlock(i){const w=activeWorkout(),e=w.entries[i];e.warmup=true;w.entries.push(newEntry(e.ex,w.id,false));save();closeSheet();render();toast('Marked as warm-up. Working sets added at the bottom.')}
 function moveEntry(i,d){const a=activeWorkout().entries,j=i+d;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];save();closeSheet();render()}
+const hasVal=x=>x!==''&&x!=null;
+function unticked(w){const out=[];w.entries.forEach((e,i)=>e.sets.forEach((s,j)=>{if(!s.done&&(hasVal(s.r)||hasVal(s.l)))out.push([i,j])}));return out}
 function finishWorkout(){
-  const w=activeWorkout();
+  const w=activeWorkout(),u=unticked(w);
+  if(u.length){const names=u.slice(0,4).map(([i,j])=>`${esc(exById(w.entries[i].ex)?.name)} set ${j+1}`).join(', ')+(u.length>4?` and ${u.length-4} more`:'');
+    openSheet(`<h3>${u.length===1?'1 set isn\'t ticked':u.length+' sets aren\'t ticked'}</h3><div class="small muted" style="margin:6px 0 14px">${names} ${u.length===1?'has':'have'} reps typed in but no ✓. Unticked sets aren't saved.</div>
+      <button class="btn green block" onclick="closeSheet();tickTyped();doFinish()">Tick ${u.length===1?'it':'them'} and finish</button><div style="height:8px"></div>
+      <button class="btn ghost block" onclick="closeSheet();doFinish()">Finish without ${u.length===1?'it':'them'}</button><div style="height:8px"></div>
+      <button class="btn ghost block" onclick="closeSheet()">Keep going</button>`);return}
+  doFinish()}
+function tickTyped(){const w=activeWorkout();for(const [i,j] of unticked(w)){const e=w.entries[i],s=e.sets[j],p=prevSets(e,w.id)[j]||e.sets[j-1];
+  if(!hasVal(s.w)&&p&&s.mode!=='bw')s.w=p.w;if(!hasVal(s.r))s.r=s.l;if(e.uni??isUni(e.ex)){s.uni=true;if(!hasVal(s.l))s.l=s.r}s.done=true}save()}
+function doFinish(){
+  const w=activeWorkout(),editing=!!w.editSnap;
   w.entries.forEach(e=>e.sets=e.sets.filter(s=>s.done));
   w.entries=w.entries.filter(e=>e.sets.length);
-  if(!w.entries.length){if(confirm('No completed sets. Discard this workout?')){S.workouts=S.workouts.filter(x=>x!==w);save();render()}return}
+  if(!w.entries.length){
+    if(editing){if(confirm('No completed sets are left. Delete this workout for good?')){S.workouts=S.workouts.filter(x=>x!==w);save();render()}else{Object.assign(w,JSON.parse(w.editSnap),{finished:false,editSnap:w.editSnap});save();render()}return}
+    if(confirm('No completed sets. Discard this workout?')){S.workouts=S.workouts.filter(x=>x!==w);save();render()}return}
   let beat=0,tot=0;for(const e of w.entries){if(e.warmup)continue;const ps=prevSets(e,w.id);e.sets.forEach((s,j)=>{if(s.warm)return;const c=cmpSet(s,ps[j]);if(c){tot++;if(c.c==='up')beat++}})}
-  w.beat=beat;w.finished=true;w.duration=Math.max(1,Math.round((Date.now()-w.start)/60000));Timer.stop();save();toast(beat?`Workout saved 💪 Beat last time on ${beat}/${tot} sets 🏅`:'Workout saved 💪');render();
+  w.beat=beat;w.finished=true;if(editing){w.duration=JSON.parse(w.editSnap).duration;delete w.editSnap;Timer.stop();save();toast('Changes saved');render();return}
+  w.duration=Math.max(1,Math.round((Date.now()-w.start)/60000));Timer.stop();save();toast(beat?`Workout saved 💪 Beat last time on ${beat}/${tot} sets 🏅`:'Workout saved 💪');render();
 }
-function discardWorkout(){if(!confirm('Discard this workout?'))return;S.workouts=S.workouts.filter(x=>x!==activeWorkout());Timer.stop();save();render()}
+function discardWorkout(){const w=activeWorkout();
+  if(w.editSnap){if(!confirm('Cancel your changes? The workout goes back to how it was.'))return;const k=S.workouts.indexOf(w);S.workouts[k]=JSON.parse(w.editSnap);Timer.stop();save();toast('Changes cancelled');render();return}
+  if(!confirm('Discard this workout?'))return;S.workouts=S.workouts.filter(x=>x!==w);Timer.stop();save();render()}
 function saveAsRoutine(){const w=activeWorkout();const name=prompt('Routine name',w.name);if(!name)return;S.templates.push({id:uid(),name,exs:w.entries.map(e=>e.ex)});save();toast('Routine saved')}
 
 function editSetup(exId){const g=curGym();openSheet(`<h3>Setup · ${esc(exById(exId).name)}</h3><div class="small muted" style="margin:4px 0 10px">At ${esc(g.name)}. Seat, pins, pad or pulley positions.</div>
@@ -586,7 +604,7 @@ function viewWorkout(id){
   ${w.notes?`<div class="small muted">${esc(w.notes)}</div>`:''}
   ${mine?`<button class="btn ghost block" onclick="reopenWorkout('${w.id}')">Edit workout</button><div style="height:8px"></div><button class="btn danger block" onclick="if(confirm('Delete workout?')){S.workouts=S.workouts.filter(x=>x.id!=='${w.id}');save();closeSheet();render()}">Delete workout</button>`:''}`);
 }
-function reopenWorkout(id){if(activeWorkout()){toast('Finish your current workout first');return}const w=S.workouts.find(x=>x.id===id);w.finished=false;w.start=Date.now()-(w.duration||0)*60000;save();closeSheet();go('workout')}
+function reopenWorkout(id){if(activeWorkout()){toast('Finish your current workout first');return}const w=S.workouts.find(x=>x.id===id);w.editSnap=JSON.stringify(w);w.finished=false;w.start=Date.now()-(w.duration||0)*60000;save();closeSheet();go('workout')}
 
 /* ============ Charts (SVG, no deps) ============ */
 function lineChart(points,{color='#4f8cff',unit='',h=200,goal=null}={}){
