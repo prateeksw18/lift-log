@@ -128,7 +128,7 @@ input:disabled{opacity:.4}
 <nav class="tabs" id="tabs"></nav>
 
 <script>
-const APP_VERSION='2026-12-14.5';
+const APP_VERSION='2026-12-14.6';
 /* ============ Data layer ============ */
 const STORE_KEY='liftlog.v1';
 const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
@@ -643,7 +643,7 @@ async function exportData(){
   const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.appendChild(a);a.click();a.remove();done();toast('Backup downloaded')}
 const daysSinceBackup=()=>S.lastBackup?Math.floor((Date.now()-S.lastBackup)/864e5):null;
 function importData(f){if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.users)throw 0;const n=(d.workouts||[]).filter(w=>w.finished).length;if(confirm(`Restore this backup? It has ${n} workouts and ${(d.weights||[]).length} weigh-ins, and it replaces what's on this phone now.`)){const lb=S.lastBackup;S=d;S.lastBackup=S.lastBackup||lb;load2();save();go('workout');toast('Backup restored ✓')}}catch(e){toast('Not a valid backup')}};r.readAsText(f);$('#imp').value=''}
-function load2(){if(!S.gyms)S.gyms=[];if(!S.setups)S.setups={};if(!S.templates)S.templates=[];if(!S.cardio)S.cardio=[];if(!S.weights)S.weights=[];S.imports=S.imports||{};for(const x of FITLIST)S.imports[x[4]||'fitlist1']=true}
+function load2(){if(!S.gyms)S.gyms=[];if(!S.setups)S.setups={};if(!S.templates)S.templates=[];if(!S.cardio)S.cardio=[];if(!S.weights)S.weights=[];S.imports=S.imports||{};importFitlist()}  // brings in any Fitlist batches the backup didn't have yet
 
 /* ============ One-time import of Prateek's Fitlist history ============ */
 const FITLIST_CUSTOM=[['my:machine-incline-bench-press','Machine Incline Bench Press','Chest','machine'],['my:machine-lateral-raise','Machine Lateral Raise','Shoulders','machine'],
