@@ -123,6 +123,7 @@ input:disabled{opacity:.4}
 <nav class="tabs" id="tabs"></nav>
 
 <script>
+const APP_VERSION='2026-12-14.4';
 /* ============ Data layer ============ */
 const STORE_KEY='liftlog.v1';
 const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
@@ -577,7 +578,7 @@ VIEWS.more=()=>`<h1>More</h1>
    <div class="small muted" style="margin-bottom:10px">Your data lives only on this phone. Back up to iCloud Drive (Share sheet → Save to Files) so you can restore it if the app is deleted or you get a new phone.</div>
    <div class="small" style="margin-bottom:10px">Last backup: <b>${daysSinceBackup()===null?'never':daysSinceBackup()===0?'today':daysSinceBackup()+' days ago'}</b></div>
    <div class="grid2"><button class="btn" onclick="exportData()">Back up now</button><button class="btn ghost" onclick="$('#imp').click()">Restore</button></div><input type="file" id="imp" accept=".json,application/json" style="display:none" onchange="importData(this.files[0])"></div>
-  <div class="tiny muted" style="text-align:center;margin:20px 0">Lift Log · add to Home Screen from Safari's Share menu</div>`;
+  <div style="text-align:center;margin:20px 0"><button class="btn ghost sm" onclick="checkUpdate(true)">Check for updates</button><div class="tiny muted" style="margin-top:8px">Lift Log version ${APP_VERSION}</div></div>`;
 function bankList(){const q=bankQ.toLowerCase();return allExercises().filter(e=>q?e.name.toLowerCase().includes(q):(e.common||!e.lib)).slice(0,q?100:400).sort((a,b)=>a.muscle.localeCompare(b.muscle)||a.name.localeCompare(b.name)).map(e=>`<div class="list-item" onclick="exerciseInfo('${e.id}')" style="cursor:pointer"><div><div>${esc(e.name)}</div><div class="tiny muted">${esc(e.muscle)} · ${esc(e.equip||'')}</div></div><span class="muted">›</span></div>`).join('')}
 function renameMe(){const n=prompt('Your name',me().name);if(n){me().name=n.trim();save();render()}}
 function exerciseInfo(id){
@@ -693,6 +694,19 @@ importFitlist();
 
 if(activeWorkout())tab='workout';
 render();
+
+/* ============ Update check: iPhone home-screen apps keep the old page in memory, so look for a newer version on open ============ */
+let updReady=false;
+async function checkUpdate(manual){
+  try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();
+    const v=(t.match(/const APP_VERSION='([^']+)'/)||[])[1];
+    if(v&&v!==APP_VERSION){updReady=true;showUpdate(v)}else if(manual)toast('You have the latest version')}
+  catch(e){if(manual)toast('Could not check (offline?)')}}
+function showUpdate(){if($('#upd'))return;const d=document.createElement('div');d.id='upd';d.className='toast';d.style.cssText='display:flex;gap:10px;align-items:center;cursor:pointer';
+  d.innerHTML='<span>New version available</span><b style="color:var(--accent)">Update</b>';d.onclick=()=>location.replace(location.pathname+'?u='+Date.now());document.body.appendChild(d)}
+checkUpdate();
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
+if(location.search.includes('u='))history.replaceState(null,'',location.pathname);
 </script>
 </body>
 </html>
