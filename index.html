@@ -25,6 +25,10 @@ html,body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 -apple-
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 body{padding-top:var(--safe-t);padding-bottom:calc(72px + var(--safe-b))}
+/* iPhone home-screen apps can leave the page offset when switching from a long tab to a short one,
+   which lifts the fixed tab bar. Keep every tab at least one screen tall and stop the rubber-band bounce. */
+html{height:100%;overscroll-behavior:none}
+body{min-height:100vh;min-height:100dvh;box-sizing:border-box;overscroll-behavior:none}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 input,select,textarea{font:inherit;color:var(--text);background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
 input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);border-color:transparent}
@@ -143,7 +147,7 @@ input:disabled{opacity:.4}
 <nav class="tabs" id="tabs"></nav>
 
 <script>
-const APP_VERSION='2026-12-14.11';
+const APP_VERSION='2026-12-14.12';
 /* ============ Data layer ============ */
 const STORE_KEY='liftlog.v1';
 const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
@@ -261,7 +265,7 @@ const ICONS={
 const TABS=[['workout','Workout'],['calendar','Calendar'],['stats','Stats'],['body','Weight'],['more','More']];
 let tab='workout';
 function renderTabs(){$('#tabs').innerHTML=TABS.map(([k,l])=>`<button class="${tab===k?'on':''}" onclick="go('${k}')">${ICONS[k]}${l}</button>`).join('')}
-function go(t){tab=t;render();window.scrollTo(0,0)}
+function go(t){tab=t;window.scrollTo(0,0);render();requestAnimationFrame(()=>window.scrollTo(0,0))}
 function render(){renderTabs();$('#app').innerHTML=`<div class="wrap">${VIEWS[tab]()}</div>`;afterRender[tab]&&afterRender[tab]()}
 const afterRender={};
 
@@ -784,6 +788,10 @@ importFitlist();
 
 if(activeWorkout())tab='workout';
 render();
+/* iOS keeps fixed bars shifted after the keyboard closes; nudge the page back into place */
+const unshift=()=>setTimeout(()=>window.scrollTo(window.scrollX,window.scrollY),60);
+document.addEventListener('focusout',unshift);
+window.visualViewport&&visualViewport.addEventListener('resize',()=>{if(visualViewport.height>=innerHeight-1)unshift()});
 
 /* ============ Update check: iPhone home-screen apps keep the old page in memory, so look for a newer version on open ============ */
 let updReady=false;
