@@ -129,6 +129,12 @@ details.cat[open]{padding-bottom:8px}
 .mode.m-add{background:rgba(240,196,25,.16);color:var(--warn);border-color:rgba(240,196,25,.4)}
 .mode.m-assist{background:rgba(199,125,255,.18);color:var(--partner);border-color:rgba(199,125,255,.4)}
 input:disabled{opacity:.4}
+.onew{position:relative}.onew input{padding-right:14px}
+.splitw{position:absolute;right:2px;top:2px;font-size:10px;color:var(--muted);padding:2px 4px;border-radius:6px}
+.unir{display:grid;grid-template-columns:1fr 1fr;gap:3px}.unir input{padding:4px 2px;border-top:3px solid var(--accent)}.unir input:last-child{border-top-color:var(--partner)}
+.set.done .unir input:first-child{border-top-color:var(--accent)}.set.done .unir input:last-child{border-top-color:var(--partner)}
+.set.done .uni input:first-child{border-left-color:var(--accent)}.set.done .uni input:last-child{border-left-color:var(--partner)}
+.set.done .splitw{display:none}
 .uni{display:flex;flex-direction:column;gap:3px}.uni input{padding:4px;height:36px;font-size:17px}
 .uni input:first-child{border-left:3px solid var(--accent)}.uni input:last-child{border-left:3px solid var(--partner)}
 </style>
@@ -147,7 +153,7 @@ input:disabled{opacity:.4}
 <nav class="tabs" id="tabs"></nav>
 
 <script>
-const APP_VERSION='2026-12-14.12';
+const APP_VERSION='2026-12-14.13';
 /* ============ Data layer ============ */
 const STORE_KEY='liftlog.v1';
 const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
@@ -320,13 +326,15 @@ function exerciseCard(w,e,i){
     ${(()=>{const ps=prevSets(e,w.id);return e.sets.map((s,j)=>{const p=ps[j];return `<div class="set ${s.done?'done':''}">
       <div class="num ${s.warm||e.warmup?'w':''}" onclick="setMenu(${i},${j})">${s.warm||e.warmup?'W':j+1}${(+s.half||+s.part)?`<div class="tiny" style="color:var(--accent);font-weight:600">${[+s.half?s.half+'½':'',+s.part?s.part+'p':''].filter(Boolean).join(' ')}</div>`:''}</div>
       ${(()=>{const c=s.done&&!s.warm&&!e.warmup?cmpSet(s,p):null;return c?`<div class="prev beat b-${c.c}" title="${p?esc(setStr(p)):''}">${c.c==='up'?'▲ ':c.c==='dn'?'▼ ':''}${c.t}</div>`:`<div class="prev" onclick="fillPrev(${i},${j})">${p?setStr(p):'—'}</div>`})()}
-      ${uni?`<div class="uni"><input inputmode="decimal" value="${s.w??''}" placeholder="R ${p?.w??''}" onchange="setVal(${i},${j},'w',this.value)"><input inputmode="decimal" value="${s.wl??''}" placeholder="L ${p?(lw(p)??''):(s.w||'')}" onchange="setVal(${i},${j},'wl',this.value)"></div>`
+      ${uni?((s.splitw||(s.wl!==''&&s.wl!=null&&+s.wl!==+s.w))
+          ?`<div class="uni"><input inputmode="decimal" value="${s.w??''}" placeholder="R ${p?.w??''}" onchange="setVal(${i},${j},'w',this.value)"><input inputmode="decimal" value="${s.wl??''}" placeholder="L ${p?(lw(p)??''):(s.w||'')}" onchange="setVal(${i},${j},'wl',this.value)"></div>`
+          :`<div class="onew"><input inputmode="decimal" value="${s.w??''}" placeholder="${p?.w??''}" onchange="setVal(${i},${j},'w',this.value)"><button class="splitw" onclick="splitW(${i},${j})" aria-label="Different weight per side">R/L</button></div>`)
        :bw?`<div class="row" style="gap:3px"><button class="mode m-${s.mode||'bw'}" onclick="cycleMode(${i},${j})">${MODE_LBL[s.mode||'bw']}</button><input inputmode="decimal" style="min-width:0" value="${s.mode==='bw'?'':s.w??''}" placeholder="${s.mode==='bw'?'—':p?.w??''}" ${s.mode==='bw'?'disabled':''} onchange="setVal(${i},${j},'w',this.value)"></div>`
         :`<input inputmode="decimal" value="${s.w??''}" placeholder="${p?.w??''}" onchange="setVal(${i},${j},'w',this.value)">`}
-      ${uni?`<div class="uni"><input inputmode="numeric" value="${s.r??''}" placeholder="R ${p?.r??''}" onchange="setVal(${i},${j},'r',this.value)"><input inputmode="numeric" value="${s.l??''}" placeholder="L ${p?.l??p?.r??''}" onchange="setVal(${i},${j},'l',this.value)"></div>`
+      ${uni?`<div class="unir"><input inputmode="numeric" aria-label="Right reps" value="${s.r??''}" placeholder="${p?.r??''}" onchange="setVal(${i},${j},'r',this.value)"><input inputmode="numeric" aria-label="Left reps" value="${s.l??''}" placeholder="${p?.l??p?.r??''}" onchange="setVal(${i},${j},'l',this.value)"></div>`
         :`<input inputmode="numeric" value="${s.r??''}" placeholder="${p?.r??''}" onchange="setVal(${i},${j},'r',this.value)">`}
       <button class="chk" onclick="completeSet(${i},${j})">✓</button></div>`}).join('')})()}
-    ${uni?'<div class="tiny muted" style="margin:2px 4px">Top = right, bottom = left. Leave L weight blank if it\'s the same as R.</div>':''}
+    ${uni?'<div class="tiny muted" style="margin:2px 4px">Reps: blue = right, purple = left. Leave left blank if it matches right. Tap R/L for a different weight per side.</div>':''}
     ${i===0?'<div class="tiny muted" style="margin:2px 4px">Tap a set number for half or partial reps, warm-up, or a note.</div>':''}
     ${bw?'<div class="tiny muted" style="margin:2px 4px">Tap BW to switch: BW = bodyweight, + = weighted (added lbs), − = assisted (assist lbs)</div>':''}
     <div class="row" style="margin-top:6px"><button class="btn ghost sm" style="flex:1" onclick="addSet(${i})">+ Add set</button>${e.sets.length?`<button class="btn ghost sm" onclick="removeSet(${i})">− Remove</button>`:''}</div>
@@ -386,9 +394,10 @@ function completeSet(i,j){
   const w=activeWorkout(),e=w.entries[i],s=e.sets[j];
   if(!s.done){
     const p=prevSets(e,w.id)[j]||e.sets[j-1];
+    const typedR=!(s.r===''||s.r==null);
     if(s.w===''&&p&&s.mode!=='bw')s.w=p.w; if(s.r===''&&p)s.r=p.r;
     const uni=e.uni??isUni(e.ex);
-    if(uni){s.uni=true;if((s.l===''||s.l==null))s.l=p?.l??'';if((s.wl===''||s.wl==null)&&p?.uni&&+lw(p)!==+p.w)s.wl=p.wl;
+    if(uni){s.uni=true;if((s.l===''||s.l==null))s.l=(typedR?s.r:(p?.l??p?.r??''));if((s.wl===''||s.wl==null)&&p?.uni&&+lw(p)!==+p.w)s.wl=p.wl;
       if(s.r===''||s.l===''||s.r==null||s.l==null){toast('Enter reps for both sides');return}}else delete s.uni;
     if(s.r===''||s.r==null){toast('Enter reps first');return}
     s.done=true;
@@ -418,6 +427,7 @@ function setRange(id,k,v){const e=ownEx(id);const r=[...rangeOf(id)];r[k]=Math.m
 function rangeSheet(id){openSheet(`<h3>Rep range · ${esc(exById(id).name)}</h3><div class="small muted" style="margin:6px 0 12px">When every working set reaches the top of the range, the target suggests adding weight. Otherwise it suggests one more rep.</div>
   <div class="row" style="justify-content:center"><input type="number" inputmode="numeric" style="width:80px;text-align:center" value="${rangeOf(id)[0]}" onchange="setRange('${id}',0,this.value)"> – <input type="number" inputmode="numeric" style="width:80px;text-align:center" value="${rangeOf(id)[1]}" onchange="setRange('${id}',1,this.value)"></div>
   <button class="btn block" style="margin-top:14px" onclick="closeSheet();render()">Done</button>`)}
+function splitW(i,j){const s=activeWorkout().entries[i].sets[j];s.splitw=true;if(s.wl===''||s.wl==null)s.wl=s.w;save();render()}
 function toggleUni(i){const e=activeWorkout().entries[i];const v=!(e.uni??isUni(e.ex));e.uni=v;ownEx(e.ex).uni=v;save();closeSheet();render()}
 function toggleBlockWarm(i){const e=activeWorkout().entries[i];e.warmup=!e.warmup;save();closeSheet();render()}
 function addWorkingBlock(i){const w=activeWorkout(),e=w.entries[i];e.warmup=true;w.entries.push(newEntry(e.ex,w.id,false));save();closeSheet();render();toast('Marked as warm-up. Working sets added at the bottom.')}
