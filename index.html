@@ -5,9 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Lift Log">
+<meta name="apple-mobile-web-app-title" content="Arc">
+<link rel="apple-touch-icon" href="icon-180.png">
 <meta name="theme-color" content="#0e0f13">
-<title>Lift Log</title>
+<title>Arc</title>
 <style>
 /* Design: competition plates on gunmetal.
    Colour: gunmetal ground, chalk text; the four plate colours carry meaning only
@@ -151,21 +152,29 @@ input:disabled{opacity:.4}
 .uni{display:flex;flex-direction:column;gap:3px}.uni input{padding:4px;height:36px;font-size:17px}
 .uni input:first-child{border-left:3px solid var(--accent)}.uni input:last-child{border-left:3px solid var(--partner)}
 .editban{background:rgba(240,196,25,.12);border:1px solid rgba(240,196,25,.45);color:var(--text);border-radius:10px;padding:8px 12px;font-size:13px;margin-bottom:10px}
-.intro{position:fixed;inset:0;background:radial-gradient(120% 70% at 50% 42%,#2a2017 0%,#17191d 60%);display:flex;align-items:center;justify-content:center;z-index:99;animation:introOut .45s ease 1.75s forwards}
-.intro svg{width:min(78vw,340px);overflow:visible}
-.intro .trk{fill:none;stroke:rgba(255,140,50,.12);stroke-width:10;stroke-linecap:round}
-.intro .arc{fill:none;stroke:url(#introG);stroke-width:10;stroke-linecap:round;stroke-dasharray:346;stroke-dashoffset:346;animation:introDraw 1.05s cubic-bezier(.65,0,.35,1) .1s forwards;filter:drop-shadow(0 0 10px rgba(255,128,40,.55))}
-.intro .word{fill:url(#introG);opacity:0;animation:introRise .6s ease .55s forwards;transform-box:fill-box;transform-origin:center}
+@font-face{font-family:ArcMark;src:url(data:font/woff2;base64,d09GMgABAAAAAASUABAAAAAACGQAAAQ3AAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGhYbgTYcbgZgP1NUQVRaAEwRCAqDYIMjCw4AATYCJAMYBCAFhFwHIAwHG/8GyAQe/v9P+33uvYmbDpGRSp6CmEmFrDQdwl8PzKOrR6x/4f5w79KiQPN6TQosxf6r/WrTGtOKbAGtdXMBHR4e0J3QAcKtuiFqG9qQIn58VCIAO4pTQYikhs8HK3FUoqWm55Yy37XG08WUVk9zJ8PtWu7tsaN11/wbGsjbBUpns6eHCRw5AFUOCVVaw4IZgcS0GYWFYzMJhKCCMPLDz4J+B5gBug/0R6hMCjaTWtKgVSFHxLz5SBRyoOQ4cC6WKHX39HczzhuSo6ZChaO9UzCWEJvJuJoxQ10p4RoOa4bt6nYMYAjV3pONZ2Mx5T1+US65MahwF2jfoOhjuKLjvLq4JK8EH048Jt//Y8D8pXIcxCVyUKs3fMwrWLLPYDcznsaFjUtRet19a0UU+8erWtu8QiDavcu7hERhNhMwoqKgiKSdZriYiFS3r80holerOg8NKBLT49CI2jk8iyMKTpJw4dHxavM2/Ufdp1/Sj/TWOOUCoev4c2QM8SbhDPrjvOm9HqoTNVnPCiufYNU0u9GqGe0Obf64NY51/qvxE9YKYcdWrfippVYRt1qxCRtWUd5ip7yEdBuqoqyriGrzm9jW+a+x1w99Vm4bGCmtrVZHK917v/tMbPn8e9u+wcHBssaLQy+8bd07MMDmwUHbvndeHJ65fGBgYMBm8cM2PGzb99o85eYQ9eu0xC2XH2P+5vHM3Ugph4c2Jkk5MrwJSeKLvs0+/UUkvs1Sys0+X+ImKb+Rl/VN0nfZuqHRKRvlpsRvpNx8+cVNwj9wuPGwlNLdSMCM8I8Xziz7+O37SZHPLj++5I3aRW+UHQ9/9npS3fSAsAA2jX1CObxbuX9/t6IcfsL7bOzenqLzlkZ3ROeU5A3ps8LzYhevqa1ZvC4vIXxWxsEpabXucIur6OIe93OxtNTvHLJPX7m9q2pK5Kryz8rNM2PrwsLqZTrA8d+hkRw4GK83+Mf9ZlbNpOh3K3cdjjsu/FX3X8K4u5arYVYukeqK/tJ47191v/rG3TXjfNRokCLTWEuA9gkJ6mpalPkgTl+4xUa2Y8eN6cqYKLscPLx+Ns0iew+LGTkIJggzKDj4G1SW8v6o1g4GIjgNRiawle8ggtwqIbAjWYjESgREMYkZEI2ZCSCxY9UnSTdBMb10s5wesvBKd3XRjotgwnDjpUDCGhIPOymhnbU0k0wXW+yikwqa5XQrbXj9Zi9u+oghUHqoFzfN9NBCLz14YbF2uo9mAujFQytZ5MlmPCyDpHLO3Uf7uLc6CSOAIIIIJpZW2vGyjAhXNoxIXASxYqjHeoopIY8SYsHZxe5W+sujnnZ5J6Xg96/Bsz63kxDon0bgpJQ2mnGOO1WIh146aMbV051E/67gOmf34WThDqlW0t5GPysIwHUWFNgz2U0fgawGmBZ9bYw67/+P+QWn9Cmh73isHQAAAAA=) format('woff2');font-weight:900}
+.intro{position:fixed;inset:0;background:#000;display:flex;align-items:center;justify-content:center;z-index:99;animation:introOut .45s ease 2s forwards}
+.intro::before,.intro::after{content:'';position:absolute;inset:0;opacity:0;pointer-events:none}
+.intro::before{background:radial-gradient(55% 32% at 50% 47%,rgba(225,120,255,.42),rgba(155,48,255,.12) 55%,transparent 80%);animation:introHaze 2s ease .15s forwards}
+.intro::after{background:radial-gradient(140% 90% at 50% 47%,rgba(120,40,170,.38),rgba(40,14,60,.3) 50%,rgba(0,0,0,0) 85%);animation:introSpill 2.2s ease .15s forwards}
+.intro svg{position:relative;z-index:1;width:min(78vw,340px);overflow:visible}
+.intro .trk{fill:none;stroke:rgba(214,107,255,.10);stroke-width:10;stroke-linecap:round}
+.intro .arc{fill:none;stroke:url(#introG);stroke-width:10;stroke-linecap:round;stroke-dasharray:346;stroke-dashoffset:346;animation:introDraw 1.05s cubic-bezier(.65,0,.35,1) .1s forwards}
+.intro .word{fill:url(#introG);opacity:0;font:900 76px ArcMark,-apple-system,system-ui,sans-serif;letter-spacing:-3px;animation:introRise .6s ease .55s forwards;transform-box:fill-box;transform-origin:center}
+.intro .mark{animation:introGlow 2s ease .1s forwards}
 @keyframes introDraw{to{stroke-dashoffset:0}}
 @keyframes introRise{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes introGlow{0%{filter:drop-shadow(0 0 0 rgba(214,107,255,0))}50%{filter:drop-shadow(0 0 6px rgba(214,107,255,.5))}62%{filter:drop-shadow(0 0 22px rgba(230,120,255,.95)) drop-shadow(0 0 44px rgba(170,70,255,.6)) brightness(1.18)}100%{filter:drop-shadow(0 0 10px rgba(214,107,255,.6))}}
+@keyframes introHaze{0%{opacity:0}45%{opacity:.35}62%{opacity:1}100%{opacity:.7}}
+@keyframes introSpill{0%{opacity:0}40%{opacity:.15}62%{opacity:.9}100%{opacity:1}}
 @keyframes introOut{to{opacity:0;transform:scale(1.04);visibility:hidden}}
-@media (prefers-reduced-motion:reduce){.intro{animation:introOut .3s ease 1s forwards}.intro .arc{animation:none;stroke-dashoffset:0}.intro .word{animation:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.intro{animation:introOut .3s ease 1.2s forwards}.intro::before,.intro::after{animation:none;opacity:.8}.intro .mark{animation:none;filter:drop-shadow(0 0 10px rgba(214,107,255,.6))}.intro .arc{animation:none;stroke-dashoffset:0}.intro .word{animation:none;opacity:1}}
 </style>
 <link rel="manifest" id="manifestLink">
 </head>
 <body>
-<div class="intro" id="intro" aria-hidden="true" onclick="this.remove()"><svg viewBox="0 0 300 220"><defs><linearGradient id="introG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb347"/><stop offset=".55" stop-color="#ff8a2b"/><stop offset="1" stop-color="#ff5e1a"/></linearGradient></defs><path class="trk" d="M40 150 A110 110 0 0 1 260 150"/><path class="arc" d="M40 150 A110 110 0 0 1 260 150"/><text class="word" x="150" y="160" text-anchor="middle" font-size="76" font-weight="800" letter-spacing="-2">Arc</text></svg></div>
-<script>setTimeout(()=>document.getElementById('intro')?.remove(),2400)</script>
+<div class="intro" id="intro" aria-hidden="true" onclick="this.remove()"><svg viewBox="0 0 300 220"><defs><linearGradient id="introG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb3f0"/><stop offset=".55" stop-color="#d66bff"/><stop offset="1" stop-color="#9b30ff"/></linearGradient></defs><path class="trk" d="M40 150 A110 110 0 0 1 260 150"/><g class="mark"><path class="arc" d="M40 150 A110 110 0 0 1 260 150"/><text class="word" x="150" y="160" text-anchor="middle">Arc</text></g></svg></div>
+<script>setTimeout(()=>document.getElementById('intro')?.remove(),2600)</script>
 <div id="app"></div>
 <div class="timer" id="timer" role="timer" aria-live="off">
   <div class="tprog"><i id="timerBar"></i></div>
@@ -178,7 +187,7 @@ input:disabled{opacity:.4}
 <nav class="tabs" id="tabs"></nav>
 
 <script>
-const APP_VERSION='2026-12-15.1';
+const APP_VERSION='2026-12-15.2';
 /* ============ Data layer ============ */
 const STORE_KEY='liftlog.v1';
 const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
@@ -870,9 +879,10 @@ function mergeData(d){const u=me().id;let n=0;
 
 /* ============ PWA manifest (inline) ============ */
 (function(){const icon='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="110" fill="#0e0f13"/><path d="M150 180v152M362 180v152M100 220v72M412 220v72M150 256h212" stroke="#4f8cff" stroke-width="40" stroke-linecap="round"/></svg>');
-  const m={name:'Lift Log',short_name:'Lift Log',display:'standalone',background_color:'#0e0f13',theme_color:'#0e0f13',start_url:location.pathname,icons:[{src:icon,sizes:'512x512',type:'image/svg+xml'}]};
+  const abs=f=>new URL(f,location.href).href;
+  const m={name:'Arc',short_name:'Arc',display:'standalone',background_color:'#000000',theme_color:'#17191d',start_url:abs('./'),icons:[{src:abs('icon-180.png'),sizes:'180x180',type:'image/png'},{src:abs('icon-512.png'),sizes:'512x512',type:'image/png'}]};
   $('#manifestLink').href='data:application/manifest+json,'+encodeURIComponent(JSON.stringify(m));
-  const l=document.createElement('link');l.rel='apple-touch-icon';l.href=icon;document.head.appendChild(l)})();
+})();
 
 if(activeWorkout())tab='workout';
 render();
