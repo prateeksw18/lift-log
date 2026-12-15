@@ -17,9 +17,9 @@
    The one bold thing: the rest timer as a plate that drains. Everything else stays quiet. */
 :root{
   --bg:#17191d;--card:#212429;--card2:#2b2f36;--line:#363b44;--text:#edeae3;--muted:#979ca6;
-  --accent:#2e6be6;--accent2:#22a45d;--warn:#f0c419;--danger:#e5383b;--partner:#b07cff;
+  --accent:#8b3dff;--accent2:#22a45d;--warn:#f0c419;--danger:#e5383b;--partner:#2ec4b6;
   --cond:-apple-system,BlinkMacSystemFont,"SF Pro Display",system-ui,sans-serif;
-  --r:14px;--safe-b:env(safe-area-inset-bottom);--accentText:#6f9dff;--safe-t:env(safe-area-inset-top);
+  --r:14px;--safe-b:env(safe-area-inset-bottom);--accentText:#c48dff;--safe-t:env(safe-area-inset-top);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 -apple-system,BlinkMacSystemFont,system-ui,sans-serif}
@@ -74,7 +74,7 @@ nav.tabs svg{width:24px;height:24px}
 .chk{width:50px;height:50px;border-radius:50%;background:var(--card2);border:3px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:20px;color:var(--muted);transition:background .15s,border-color .15s}
 .set.done .chk{background:var(--accent2);border-color:#1b8a4d;color:#fff}
 .set.done input{background:transparent;border-color:transparent;color:var(--text)}
-.timer{position:fixed;left:0;right:0;bottom:calc(62px + var(--safe-b));height:58px;background:#1f2a3f;border-top:1px solid #33486e;padding:0 12px;display:none;z-index:19;align-items:center;gap:10px}
+.timer{position:fixed;left:0;right:0;bottom:calc(62px + var(--safe-b));height:58px;background:#231a33;border-top:1px solid #4a3470;padding:0 12px;display:none;z-index:19;align-items:center;gap:10px}
 .timer.on{display:flex}
 .timer .tprog{position:absolute;left:0;right:0;top:-1px;height:3px;background:rgba(255,255,255,.06)}.timer .tprog i{display:block;height:100%;width:100%;background:var(--accent);transition:width .25s linear}
 .timer .tmain{display:flex;align-items:center;gap:10px;min-width:0;flex:1}
@@ -109,7 +109,7 @@ body.timing .actbar{bottom:calc(120px + var(--safe-b))}
 .chipsr{display:flex;gap:6px}.chipsr .chip{flex:1;justify-content:center}.chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
 .fctiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}.fctiles div{background:var(--card);border-radius:12px;padding:8px 10px}.fctiles b{display:block;font-size:18px}
 .empty{text-align:center;color:var(--muted);padding:28px 10px}
-.toast .undo{background:none;border:0;color:#7fa8ff;font-weight:700;font-size:14px;padding:4px 0 4px 10px}
+.toast .undo{background:none;border:0;color:#c48dff;font-weight:700;font-size:14px;padding:4px 0 4px 10px}
 .toast{position:fixed;left:50%;top:calc(14px + var(--safe-t));transform:translateX(-50%);background:var(--card2);padding:10px 16px;border-radius:12px;z-index:60;font-size:14px;display:none;box-shadow:0 6px 20px rgba(0,0,0,.4)}
 .seg{display:flex;background:var(--card2);border-radius:10px;padding:3px}
 .seg button{flex:1;padding:7px;border-radius:8px;font-size:14px;color:var(--muted)}
@@ -141,7 +141,7 @@ details.cat .chev{transition:transform .15s;font-size:20px}details.cat[open] .ch
 details.cat[open]{padding-bottom:8px}
 .mode{flex:0 0 30px;height:46px;border-radius:8px;font-weight:700;font-size:13px;background:var(--card2);border:1px solid var(--line)}
 .mode.m-add{background:rgba(240,196,25,.16);color:var(--warn);border-color:rgba(240,196,25,.4)}
-.mode.m-assist{background:rgba(199,125,255,.18);color:var(--partner);border-color:rgba(199,125,255,.4)}
+.mode.m-assist{background:rgba(46,196,182,.16);color:var(--partner);border-color:rgba(46,196,182,.4)}
 input:disabled{opacity:.4}
 .onew{position:relative}.onew input{padding-right:14px}
 .splitw{position:absolute;right:2px;top:2px;font-size:10px;color:var(--muted);padding:2px 4px;border-radius:6px}
@@ -187,7 +187,7 @@ input:disabled{opacity:.4}
 <nav class="tabs" id="tabs"></nav>
 
 <script>
-const APP_VERSION='2026-12-15.2';
+const APP_VERSION='2026-12-15.3';
 /* ============ Data layer ============ */
 const STORE_KEY='liftlog.v1';
 const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
@@ -202,7 +202,7 @@ const LIB_RAW=[["Barbell_Bench_Press_-_Medium_Grip","Barbell Bench Press","Chest
 const LIB=LIB_RAW.map(([id,name,muscle,equip,instructions,img,common])=>({id:'lib:'+id,name,muscle,equip,instructions,img,common:!!common,lib:true}));
 const LIBMAP=Object.fromEntries(LIB.map(e=>[e.id,e]));
 const CARDIO_TYPES=['Incline Treadmill','Stair Master','Treadmill Run','Outdoor Run','Walk','Cycling','Elliptical','Rowing','HIIT','Other'];
-const USER_COLORS=['#4f8cff','#c77dff','#2fd08a','#ff9f43'];
+const USER_COLORS=['#a66bff','#2ec4b6','#ff9f43','#ff6fae'];
 
 function freshState(){
   const exercises=[];
@@ -384,7 +384,7 @@ function exerciseCard(w,e,i){
       ${uni?`<div class="unir"><input inputmode="numeric" aria-label="Right reps" value="${s.r??''}" placeholder="${p?.r??''}" data-s="${i}-${j}-r" onchange="setVal(${i},${j},'r',this.value)"><input inputmode="numeric" aria-label="Left reps" value="${s.l??''}" placeholder="${p?.l??p?.r??''}" data-s="${i}-${j}-l" onchange="setVal(${i},${j},'l',this.value)"></div>`
         :`<input inputmode="numeric" value="${s.r??''}" placeholder="${p?.r??''}" data-s="${i}-${j}-r" onchange="setVal(${i},${j},'r',this.value)">`}
       <button class="chk" onclick="completeSet(${i},${j})" aria-label="Done set ${j+1}">✓</button></div>${(()=>{const c=s.done&&!s.warm&&!e.warmup?cmpSet(s,p):null;return c?`<div class="beatrow"><span class="beat b-${c.c}">${c.c==='up'?'▲ ':c.c==='dn'?'▼ ':''}${c.t}</span><span class="tiny muted">vs ${p?esc(setStr(p)):''}</span></div>`:''})()}${j===curJ?quickRow(i,j,uni,s):''}`}).join('')})()}
-    ${uni&&hintsOn()?'<div class="hint">Reps: blue = right, purple = left. Leave left blank if it matches right. Tap R/L for a different weight per side.</div>':''}
+    ${uni&&hintsOn()?'<div class="hint">Reps: purple = right, teal = left. Leave left blank if it matches right. Tap R/L for a different weight per side.</div>':''}
     ${i===0&&hintsOn()?'<div class="hint">Tap a set number for half or partial reps, warm-up, or a note.</div>':''}
     ${bw&&hintsOn()?'<div class="hint">Tap BW to switch: BW = bodyweight, + = weighted (added lbs), − = assisted (assist lbs)</div>':''}
     <div class="row" style="margin-top:6px"><button class="btn ghost sm" style="flex:1" onclick="addSet(${i})">+ Add set</button>${e.sets.length?`<button class="btn ghost sm" onclick="removeSet(${i})">− Remove</button>`:''}</div>
@@ -668,7 +668,7 @@ function niceStep(range,target,int){const raw=Math.max(range,1e-9)/target;const 
 function axisTicks(lo,hi,int,target=4){if(lo===hi){lo-=int?1:1;hi+=int?1:1}const st=niceStep(hi-lo,target,int);const a=Math.floor(lo/st)*st,b=Math.ceil(hi/st)*st;const t=[];for(let v=a;v<=b+st/2;v+=st)t.push(+v.toFixed(2));return t}
 function xLabelIdx(xsPx,minGap=46){const n=xsPx.length;let idx=n<=6?[...Array(n).keys()]:[0,1,2,3,4].map(k=>Math.round(k*(n-1)/4));idx=[...new Set(idx)];
   const out=[];for(const i of idx){if(out.length&&xsPx[i]-xsPx[out.at(-1)]<minGap){if(i===n-1)out[out.length-1]=i;continue}out.push(i)}return out}
-function lineChart(points,{color='#4f8cff',unit='',h=200,goal=null,int=false,W=340,id='',best=false}={}){
+function lineChart(points,{color='#a66bff',unit='',h=200,goal=null,int=false,W=340,id='',best=false}={}){
   if(points.length<2)return `<div class="empty small">Log at least 2 entries to see a graph.</div>`;
   const H=h,P={l:40,r:12,t:18,b:24};
   const xs=points.map(p=>parseYmd(p.x).getTime()),ys=points.map(p=>p.y);
@@ -686,7 +686,7 @@ function lineChart(points,{color='#4f8cff',unit='',h=200,goal=null,int=false,W=3
   const gid='g'+Math.random().toString(36).slice(2,7);
   return `<svg class="chart" ${id?`id="${id}"`:''} viewBox="0 0 ${W} ${H}" style="height:auto;aspect-ratio:${W}/${H}" data-x="${px.map(v=>v.toFixed(1)).join(',')}" data-y="${points.map(p=>Y(p.y).toFixed(1)).join(',')}" data-w="${W}"><defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${color}" stop-opacity=".35"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></linearGradient></defs>${grid}${g}<path d="${area}" fill="url(#${gid})"/><path d="${d}" fill="none" stroke="${color}" stroke-width="2.2" stroke-linejoin="round"/>${dots}${lbl}<g class="sel"></g></svg>`;
 }
-function barChart(items,{color='#4f8cff',h=160}={}){
+function barChart(items,{color='#a66bff',h=160}={}){
   if(!items.length)return '';
   const W=340,H=h,P={l:8,r:8,t:14,b:22},max=Math.max(...items.map(i=>i.y),1),bw=(W-P.l-P.r)/items.length;
   return `<svg class="chart" viewBox="0 0 ${W} ${H}" style="height:${h}px">${items.map((it,i)=>{const bh=(it.y/max)*(H-P.t-P.b);const x=P.l+i*bw+bw*.15;return `<rect x="${x}" y="${H-P.b-bh}" width="${bw*.7}" height="${bh}" rx="4" fill="${color}" opacity="${it.y?1:.25}"/>${it.y?`<text x="${x+bw*.35}" y="${H-P.b-bh-3}" font-size="10" fill="#eef0f5" text-anchor="middle">${it.y}</text>`:''}<text x="${x+bw*.35}" y="${H-6}" font-size="9" fill="#8b91a1" text-anchor="middle">${it.x}</text>`}).join('')}</svg>`;
@@ -884,6 +884,7 @@ function mergeData(d){const u=me().id;let n=0;
   $('#manifestLink').href='data:application/manifest+json,'+encodeURIComponent(JSON.stringify(m));
 })();
 
+for(const u of S.users){if(u.color==='#4f8cff')u.color='#a66bff';else if(u.color==='#c77dff')u.color='#2ec4b6'}
 if(activeWorkout())tab='workout';
 render();
 /* iOS keeps fixed bars shifted after the keyboard closes; nudge the page back into place */
