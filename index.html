@@ -51,6 +51,10 @@ h3{font-size:16px;font-weight:600;margin:0}
 .btn.green{background:var(--accent2);color:#fff}
 .btn.danger{background:transparent;color:var(--danger)}
 .btn.sm{padding:8px 13px;font-size:14px;border-radius:10px;min-height:38px}
+.rrow{display:flex;align-items:center;gap:12px;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:6px;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+.rrow.hi{border-color:var(--accent)}.rrow.lift{position:relative;z-index:2;background:#2e2540;border-color:var(--accent);box-shadow:0 10px 24px rgba(0,0,0,.5);cursor:grabbing}
+.rgrip{font-size:20px;color:var(--muted);width:20px;text-align:center}.rname{font-weight:600}
+.btn.drag{font-size:18px;line-height:1;padding-left:12px;padding-right:12px}
 .pill{display:inline-block;padding:3px 9px;border-radius:999px;background:var(--card2);font-size:12px;color:var(--muted)}
 .chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
 .chip{white-space:nowrap;padding:6px 12px;border-radius:999px;background:var(--card2);font-size:14px}
@@ -60,7 +64,7 @@ nav.tabs button{flex:1;display:flex;flex-direction:column;align-items:center;fon
 nav.tabs button.on{color:var(--accentText)}
 nav.tabs svg{width:24px;height:24px}
 .ex-card{background:var(--card);border-radius:var(--r);margin:12px 0;overflow:hidden}
-.ex-head{padding:12px 14px 6px}
+.ex-head{padding:12px 14px 6px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .last{background:var(--card2);border-left:3px solid var(--accent);padding:8px 10px;margin:6px 14px;border-radius:4px 10px 10px 4px;font-size:13px}
 .last b{font:600 15px/1.3 var(--cond);letter-spacing:.2px;color:var(--text)}
 .ex-head h3{font:600 20px/1.15 var(--cond)}
@@ -187,7 +191,7 @@ input:disabled{opacity:.4}
 <nav class="tabs" id="tabs"></nav>
 
 <script>
-const APP_VERSION='2026-12-17.4';
+const APP_VERSION='2026-12-17.5';
 /* ============ Data layer ============ */
 const STORE_KEY='liftlog.v1';
 const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
@@ -387,7 +391,7 @@ function exerciseCard(w,e,i){
   const pr=prFor(e.ex);const uni=e.uni??isUni(e.ex);const bw=isBW(e.ex)&&!uni;
   return `<div class="ex-card" id="ex-${i}" ${e.warmup?'style="border:1px solid rgba(255,159,67,.35)"':''}>
    <div class="ex-head row between"><div><h3 onclick="exerciseInfo('${e.ex}')" style="cursor:pointer">${esc(ex.name)} <span class="muted small">ⓘ</span></h3>${e.warmup?'<span class="pill" style="color:var(--warn)">Warm-up block</span> ':(w.entries.some((x,k)=>k<i&&x.ex===e.ex)?'<span class="pill">Working sets (round 2)</span> ':'')}${pr?`<div class="tiny muted">Best: est. 1RM ${Math.round(e1Of(pr,me().id,pr.date))} ${U()} · ${setStr(pr)}</div>`:''}</div>
-     <button class="btn ghost sm" onclick="entryMenu(${i})">•••</button></div>
+     <div class="row" style="gap:6px;flex:none"><button class="btn ghost sm drag" onclick="reorderSheet(${i})" aria-label="Reorder exercises">⠿</button><button class="btn ghost sm" onclick="entryMenu(${i})">•••</button></div></div>
    ${(()=>{const g=curGym();const t=g?getSetup(e.ex,g.id):'';if(!g&&!uni)return '';return `<div class="tags">${g?`<button class="setup" onclick="editSetup('${e.ex}')">⚙️ ${t?esc(t):'Add setup'} <span class="muted">· ${esc(g.name)}</span></button>`:''}${uni?'<span class="setup" style="color:var(--partner)">R / L</span>':''}</div>`})()}
    ${last?`<div class="last">${hist.slice(0,2).map((h,k)=>`<div class="row" style="gap:8px;${k?'opacity:.7;margin-top:2px':''}"><span class="muted" style="flex:0 0 46px">${fmtDate(h.date)}</span><b>${e.warmup?'W: ':''}${compactSets(h.sets,!!e.warmup)}</b></div>`).join('')}</div>`:`<div class="last" style="border-color:var(--line);background:var(--card2)">First time logging this one</div>`}
    ${(()=>{const t=targetFor(e,w.id);return t?`<div class="small" style="margin:4px 14px 0" onclick="rangeSheet('${e.ex}')">🎯 ${t} <span class="tiny muted">· ${rangeOf(e.ex).join('–')} reps</span></div>`:''})()}
@@ -511,8 +515,7 @@ function entryMenu(i){
    <div class="list-item"><div><div>Warm-up block</div><div class="tiny muted">All sets here count as warm-ups (no PRs, kept out of progress graphs)</div></div><button class="btn ${e.warmup?'':'ghost'} sm" onclick="toggleBlockWarm(${i})">${e.warmup?'On':'Off'}</button></div>
    <div class="list-item"><div><div>Track right / left separately</div><div class="tiny muted">For one-arm or one-leg movements</div></div><button class="btn ${(e.uni??isUni(e.ex))?'':'ghost'} sm" onclick="toggleUni(${i})">${(e.uni??isUni(e.ex))?'On':'Off'}</button></div>
    <button class="btn ghost block" onclick="addWorkingBlock(${i})">Add working sets of this later</button><div style="height:8px"></div>
-   <button class="btn ghost block" onclick="moveEntry(${i},-1)">Move up</button><div style="height:8px"></div>
-   <button class="btn ghost block" onclick="moveEntry(${i},1)">Move down</button><div style="height:8px"></div>
+   <button class="btn ghost block" onclick="reorderSheet(${i})">Reorder exercises</button><div style="height:8px"></div>
    <button class="btn ghost block" onclick="exerciseInfo('${e.ex}')">History & instructions</button><div style="height:8px"></div>
    <button class="btn danger block" onclick="removeEntry(${i})">Remove exercise</button>`);
 }
@@ -520,6 +523,25 @@ function setRange(id,k,v){const e=ownEx(id);const r=[...rangeOf(id)];r[k]=Math.m
 function rangeSheet(id){openSheet(`<h3>Rep range · ${esc(exById(id).name)}</h3><div class="small muted" style="margin:6px 0 12px">When every working set reaches the top of the range, the target suggests adding weight. Otherwise it suggests one more rep.</div>
   <div class="row" style="justify-content:center"><input type="number" inputmode="numeric" style="width:80px;text-align:center" value="${rangeOf(id)[0]}" onchange="setRange('${id}',0,this.value)"> – <input type="number" inputmode="numeric" style="width:80px;text-align:center" value="${rangeOf(id)[1]}" onchange="setRange('${id}',1,this.value)"></div>
   <button class="btn block" style="margin-top:14px" onclick="closeSheet();render()">Done</button>`)}
+/* hold and drag to reorder: rows follow your finger, the list underneath updates when you let go */
+function reorderSheet(hi){const w=activeWorkout();if(!w)return;
+  openSheet(`<h3>Reorder exercises</h3><div class="small muted" style="margin:4px 0 10px">Hold a row and drag it up or down.</div><div id="rlist">${w.entries.map((e,i)=>{const n=e.sets.length,d=e.sets.filter(s=>s.done).length;return `<div class="rrow${i===hi?' hi':''}" data-i="${i}"><span class="rgrip" aria-hidden="true">⠿</span><div style="flex:1;min-width:0"><div class="rname">${esc(exById(e.ex)?.name||'')}${e.warmup?' <span class="pill" style="color:var(--warn)">warm-up</span>':''}</div><div class="tiny muted">${d}/${n} sets done</div></div></div>`}).join('')}</div><button class="btn block" style="margin-top:12px" onclick="closeSheet();render()">Done</button>`);
+  const list=$('#rlist');let drag=null;
+  list.querySelectorAll('.rrow').forEach(row=>{row.addEventListener('pointerdown',ev=>{ev.preventDefault();const r=row.getBoundingClientRect();drag={row,y0:ev.clientY,h:r.height+6,moved:false};row.setPointerCapture?.(ev.pointerId);row.classList.add('lift')})});
+  list.addEventListener('pointermove',ev=>{if(!drag)return;let dy=ev.clientY-drag.y0;const rows=[...list.children],k=rows.indexOf(drag.row);
+    if(dy>drag.h/2&&k<rows.length-1){list.insertBefore(rows[k+1],drag.row);drag.y0+=drag.h;dy-=drag.h;drag.moved=true}
+    else if(dy<-drag.h/2&&k>0){list.insertBefore(drag.row,rows[k-1]);drag.y0-=drag.h;dy+=drag.h;drag.moved=true}
+    drag.row.style.transform=`translateY(${dy}px)`});
+  const end=()=>{if(!drag)return;drag.row.style.transform='';drag.row.classList.remove('lift');const order=[...list.children].map(r=>+r.dataset.i);
+    if(order.some((v,k)=>v!==k)){w.entries=order.map(k=>w.entries[k]);[...list.children].forEach((r,k)=>r.dataset.i=k);save()}drag=null};
+  list.addEventListener('pointerup',end);list.addEventListener('pointercancel',end)}
+/* long-press an exercise's header to open reorder */
+(function(){let t=null,x0=0,y0=0;const cancel=()=>{clearTimeout(t);t=null};
+  document.addEventListener('pointerdown',ev=>{const h=ev.target.closest?.('.ex-head');if(!h||ev.target.closest('button'))return;const c=h.closest('.ex-card');const i=+(c?.id||'').replace('ex-','');if(isNaN(i))return;
+    x0=ev.clientX;y0=ev.clientY;cancel();t=setTimeout(()=>{t=null;navigator.vibrate&&navigator.vibrate(15);window._lp=Date.now();reorderSheet(i)},450)});
+  document.addEventListener('pointermove',ev=>{if(t&&Math.hypot(ev.clientX-x0,ev.clientY-y0)>10)cancel()});
+  document.addEventListener('pointerup',cancel);document.addEventListener('pointercancel',cancel);
+  document.addEventListener('click',ev=>{if(window._lp&&Date.now()-window._lp<700&&ev.target.closest?.('.ex-head')){ev.stopPropagation();ev.preventDefault()}},true)})();
 function openEntry(i){const e=activeWorkout().entries[i];e.open=true;save();render()}
 function quickRow(i,j,uni,s){const wOff=s.mode==='bw';const b=(lbl,f)=>`<button onclick="${f}">${lbl}</button>`;
   const wb=wOff?'':(uni?b('−5',`nudge(${i},${j},'w',-5)`)+b('+5',`nudge(${i},${j},'w',5)`):b('−5',`nudge(${i},${j},'w',-5)`)+b('−2.5',`nudge(${i},${j},'w',-2.5)`)+b('+2.5',`nudge(${i},${j},'w',2.5)`)+b('+5',`nudge(${i},${j},'w',5)`));
