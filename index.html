@@ -51,6 +51,7 @@ h3{font-size:16px;font-weight:600;margin:0}
 .btn.green{background:var(--accent2);color:#fff}
 .btn.danger{background:transparent;color:var(--danger)}
 .btn.sm{padding:8px 13px;font-size:14px;border-radius:10px;min-height:38px}
+.vset{display:grid;grid-template-columns:22px 1fr auto;gap:8px;align-items:center;padding:4px 0}.vset .vs{min-width:0}.vset .vb{display:flex;gap:4px;justify-content:flex-end}
 .rrow{display:flex;align-items:center;gap:12px;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:6px;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
 .rrow.hi{border-color:var(--accent)}.rrow.lift{position:relative;z-index:2;background:#2e2540;border-color:var(--accent);box-shadow:0 10px 24px rgba(0,0,0,.5);cursor:grabbing}
 .rgrip{font-size:20px;color:var(--muted);width:20px;text-align:center}.rname{font-weight:600}
@@ -294,7 +295,7 @@ const num=x=>+(+x).toFixed(1);
 function cmpSet(s,p){ if(!p)return null;
   const d=num(eff(s)-eff(p)),r=repsOf(s)-repsOf(p);const parts=[];
   if(d)parts.push((d>0?'+':'−')+Math.abs(d)+' '+U());if(r)parts.push((r>0?'+':'−')+Math.abs(r)+' rep'+(Math.abs(r)>1?'s':''));
-  let c;if(!d&&!r)c='eq';else{const a=e1Of(s),b=e1Of(p);c=Math.abs(a-b)<.005*Math.max(a,b,1)?'eq':a>b?'up':'dn'}
+  let c;if(!d&&!r)c='eq';else if(d>=0&&r>=0)c='up';else if(d<=0&&r<=0)c='dn';else{const a=e1Of(s),b=e1Of(p);c=Math.abs(a-b)<.005*Math.max(a,b,1)?'eq':a>b?'up':'dn'}
   return {c,t:parts.length?parts.join(' '):'= last'}}
 const isBWset=s=>!!s.mode;
 /* compare a set with last time by WEIGHT, not by set number:
@@ -446,7 +447,9 @@ function startWorkout(tid){
   S.workouts.push(w);save();render();
 }
 /* matching set from last session: warm-up blocks compare to warm-ups, working blocks to working sets */
-function prevSets(e,wid){const l=exHistory(e.ex,me().id,wid)[0];if(!l)return [];const ws=l.sets.filter(s=>!!s.warm===!!e.warmup);return ws}
+/* last time = the most recent session of this exercise BEFORE this workout (so past workouts compare with what came before them) */
+function prevSets(e,wid){const w=S.workouts.find(x=>x.id===wid);const uid=w?.user||me().id;
+  const l=exHistory(e.ex,uid,wid).find(h=>{if(!w)return true;if(h.date!==w.date)return h.date<w.date;const o=S.workouts.find(x=>x.id===h.wid);return (o?.start||0)<(w.start||0)});if(!l)return [];const ws=l.sets.filter(s=>!!s.warm===!!e.warmup);return ws}
 function newEntry(exId,wid,warmup=false){const last=exHistory(exId,me().id,wid)[0];const n=last?last.sets.filter(s=>!!s.warm===warmup).length||(warmup?2:3):(warmup?2:3);
   return {ex:exId,warmup,sets:Array.from({length:n},(_,j)=>{const s={w:'',r:'',done:false};if(isBW(exId))s.mode=(last?.sets[j]||last?.sets.at(-1))?.mode||'bw';return s})}}
 function cycleMode(i,j){const s=activeWorkout().entries[i].sets[j];const m={bw:'add',add:'assist',assist:'bw'}[s.mode||'bw'];setVal(i,j,'mode',m);if(m==='bw')s.w='';save();render()}
@@ -697,10 +700,13 @@ VIEWS.calendar=()=>{
 function cardioCard(c){return `<div class="card" onclick="${c.user===me().id?`cardioSheet('${c.id}')`:''}" style="cursor:pointer"><div class="row between"><h3>🏃 ${esc(c.type)}</h3><span class="small muted">${fmtDate(c.date)}</span></div>
  <div class="small muted" style="margin-top:4px">${[c.min&&c.min+' min',c.dist&&c.dist+' '+S.settings.distUnit,c.cal&&c.cal+' cal',c.incline&&'incline '+c.incline,c.speed&&'speed '+c.speed].filter(Boolean).join(' · ')}${c.notes?'<br>'+esc(c.notes):''}</div></div>`}
 function logPastWorkout(){if(activeWorkout()){toast('Finish your current workout first');return}startWorkout();activeWorkout().date=calSel;activeWorkout().name='Workout';save();go('workout')}
+function histBefore(ex,w){return exHistory(ex,w.user,w.id).filter(h=>h.date<w.date)}
+function rpBefore(ex,s,w){if(s.warm||!repsOf(s))return false;const L=loadOf(s,w.user,w.date);let max=-1;for(const h of histBefore(ex,w))for(const x of h.sets)if(!x.warm&&loadOf(x,w.user,h.date)>=L-1e-9)max=Math.max(max,repsOf(x));return max>=0&&repsOf(s)>max}
+function workoutBeat(w){let up=0,tot=0;for(const e of w.entries)e.sets.forEach((s,j)=>{const c=cmpLast(e,j,w.id);if(c){tot++;if(c.c==='up')up++}});return {up,tot}}
 function viewWorkout(id){
   const w=S.workouts.find(x=>x.id===id),mine=w.user===me().id,u=S.users.find(x=>x.id===w.user);
-  openSheet(`<div class="row between"><h3>${esc(w.name)}</h3>${avatar(u)}</div><div class="small muted">${fmtDate(w.date,{weekday:'long',month:'long',day:'numeric'})}${w.duration?' · '+w.duration+' min':''}</div>
-  ${w.entries.map(e=>`<div class="card" style="background:var(--card2)"><b>${esc(exById(e.ex)?.name)}</b>${e.warmup?' <span class="pill" style="color:var(--warn)">warm-up</span>':''}${e.note?`<div class="tiny muted">${esc(e.note)}</div>`:''}<div class="small" style="margin-top:4px">${e.sets.map((s,j)=>`<div class="row between"><span class="muted">${s.warm||e.warmup?'W':j+1}</span><span>${setStr(s)}${s.note?` <span class="tiny muted">· ${esc(s.note)}</span>`:''}</span></div>`).join('')}</div></div>`).join('')}
+  openSheet(`<div class="row between"><h3>${esc(w.name)}</h3>${avatar(u)}</div><div class="small muted">${fmtDate(w.date,{weekday:'long',month:'long',day:'numeric'})}${w.duration?' · '+w.duration+' min':''}</div>${(()=>{const b=workoutBeat(w);return b.tot?`<div class="small" style="margin-top:6px"><span class="beat b-up">▲ ${b.up}/${b.tot}</span> <span class="muted">sets beat the session before</span></div>`:''})()}
+  ${w.entries.map(e=>`<div class="card" style="background:var(--card2)"><b>${esc(exById(e.ex)?.name)}</b>${e.warmup?' <span class="pill" style="color:var(--warn)">warm-up</span>':''}${e.note?`<div class="tiny muted">${esc(e.note)}</div>`:''}<div class="small" style="margin-top:4px">${e.sets.map((s,j)=>{const c=cmpLast(e,j,w.id),rp=!s.warm&&!e.warmup&&rpBefore(e.ex,s,w);return `<div class="vset"><span class="muted">${s.warm||e.warmup?'W':e.sets.slice(0,j+1).filter(x=>!x.warm).length}</span><span class="vs">${setStr(s)}${s.note?` <span class="tiny muted">· ${esc(s.note)}</span>`:''}</span><span class="vb">${rp?'<span class="beat b-pr">🏅</span>':''}${c?`<span class="beat b-${c.c}" title="${c.how==='heavier'?'over last top ':'vs '}${esc(setStr(c.ref))}">${c.arrow===false?'':c.c==='up'?'▲ ':c.c==='dn'?'▼ ':''}${c.t}</span>`:''}</span></div>`}).join('')}</div></div>`).join('')}
   ${w.notes?`<div class="small muted">${esc(w.notes)}</div>`:''}
   ${mine?`<button class="btn ghost block" onclick="reopenWorkout('${w.id}')">Edit workout</button><div style="height:8px"></div><button class="btn danger block" onclick="if(confirm('Delete workout?')){S.workouts=S.workouts.filter(x=>x.id!=='${w.id}');save();closeSheet();render()}">Delete workout</button>`:''}`);
 }
