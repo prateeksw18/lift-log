@@ -131,7 +131,7 @@ body.timing .actbar{bottom:calc(120px + var(--safe-b))}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}.chip{position:relative;display:inline-flex;align-items:center;gap:4px;background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:13px;color:var(--text);min-height:32px}
 .chip input[type=date]{position:absolute;inset:0;opacity:0;width:100%;height:100%;padding:0;border:0}
 .hint{font-size:12px;color:var(--muted);margin:2px 4px}.beatrow{display:flex;gap:8px;align-items:center;margin:-1px 0 5px 36px}
-.b-up{color:#4fd08a;background:rgba(34,164,93,.16)}.b-eq{color:var(--warn);background:rgba(240,196,25,.12)}.b-dn{color:#ff6b6e;background:rgba(229,56,59,.14)}
+.b-pr{color:#f0c419;background:rgba(240,196,25,.14)}.b-up{color:#4fd08a;background:rgba(34,164,93,.16)}.b-eq{color:var(--warn);background:rgba(240,196,25,.12)}.b-dn{color:#ff6b6e;background:rgba(229,56,59,.14)}
 .wk{display:flex;gap:8px;margin:8px 0}.wk div{flex:1;text-align:center;background:var(--card2);border-radius:10px;padding:8px 4px}.wk b{font:700 26px/1.1 var(--cond);display:block}
 details.cat{background:var(--card);border-radius:var(--r);padding:0 14px;margin:8px 0}
 details.cat summary{list-style:none;display:flex;justify-content:space-between;align-items:center;padding:14px 0;cursor:pointer;min-height:56px}
@@ -187,7 +187,7 @@ input:disabled{opacity:.4}
 <nav class="tabs" id="tabs"></nav>
 
 <script>
-const APP_VERSION='2026-12-17.2';
+const APP_VERSION='2026-12-17.3';
 /* ============ Data layer ============ */
 const STORE_KEY='liftlog.v1';
 const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
@@ -262,8 +262,17 @@ const isUni=exId=>{const e=exById(exId);return e?.uni??UNI_RE.test(e?.name||'')}
 const lw=s=>s.wl===''||s.wl==null?s.w:s.wl;
 const sides=s=>s.uni?[{...s},{...s,w:lw(s),r:s.l}]:[s];          // each side as a plain set
 const repsOf=s=>s.uni?Math.min(+s.r||0,+s.l||0):+s.r||0;            // weaker side counts for PRs
-const better=(s,b)=>!b||eff(s)>eff(b)||(eff(s)==eff(b)&&repsOf(s)>repsOf(b));
-function prFor(exId,userId=me().id){let best=null;for(const h of exHistory(exId,userId)){for(const s of h.sets){if(!s.warm&&better(s,best))best={...s,date:h.date}}}return best}
+/* one scale for every set: estimated 1-rep max from the effective load.
+   Bodyweight moves count body weight + added, or body weight − assistance. Unilateral: weaker side. */
+function bodyAt(uid,date){return bwAt(uid,date||today())??(S.weights.filter(x=>x.user===uid).sort((a,b)=>a.date.localeCompare(b.date))[0]?.w)??0}
+function loadOf(s,uid,date){return (isBWset(s)?+bodyAt(uid||me().id,date):0)+(s.uni?Math.min(+s.w||0,+lw(s)||0):eff(s))}
+function e1Of(s,uid,date){return e1rm(loadOf(s,uid,date),repsOf(s))}
+const better=(s,b,uid,date)=>{if(!b)return true;const a=e1Of(s,uid,date),c=e1Of(b,uid,b.date||date);return a>c+1e-9||(Math.abs(a-c)<1e-9&&loadOf(s,uid,date)>loadOf(b,uid,b.date||date))};
+function prFor(exId,userId=me().id){let best=null;for(const h of exHistory(exId,userId)){for(const s of h.sets){if(!s.warm&&repsOf(s)>0&&better({...s,date:h.date},best,userId))best={...s,date:h.date}}}return best}
+/* rep PR: more reps than ever before at this load or heavier (needs history at that load) */
+function repPrFor(exId,s,wid,uid=me().id){if(s.warm||!repsOf(s))return false;const L=loadOf(s,uid);let max=-1;
+  for(const h of exHistory(exId,uid,wid))for(const x of h.sets)if(!x.warm&&loadOf(x,uid,h.date)>=L-1e-9)max=Math.max(max,repsOf(x));
+  return max>=0&&repsOf(s)>max}
 function setStr(s){if(s.uni){const x=[+s.half?`+${s.half}½`:'',+s.part?`+${s.part}p`:''].filter(Boolean).join(' '),ex=x?` (${x})`:'';
     return +lw(s)===+s.w?`${+s.w||0}${U()} × ${s.r}R/${s.l??'?'}L${ex}`:`R ${+s.w||0}×${s.r} · L ${+lw(s)||0}×${s.l??'?'}${ex}`}
   const x=[+s.half?`+${s.half}½`:'',+s.part?`+${s.part}p`:''].filter(Boolean).join(' ');const r=` × ${s.r}`+(x?` (${x})`:'');
@@ -281,8 +290,7 @@ const num=x=>+(+x).toFixed(1);
 function cmpSet(s,p){ if(!p)return null;
   const d=num(eff(s)-eff(p)),r=repsOf(s)-repsOf(p);const parts=[];
   if(d)parts.push((d>0?'+':'−')+Math.abs(d)+' '+U());if(r)parts.push((r>0?'+':'−')+Math.abs(r)+' rep'+(Math.abs(r)>1?'s':''));
-  let c;if((d>=0&&r>=0)&&(d||r))c='up';else if(!d&&!r)c='eq';else if(d<=0&&r<=0)c='dn';
-  else{const B=isBWset(s)?170:0;c=e1rm(eff(s)+B,repsOf(s))>=e1rm(eff(p)+B,repsOf(p))?'up':'dn'}
+  let c;if(!d&&!r)c='eq';else{const a=e1Of(s),b=e1Of(p);c=Math.abs(a-b)<.005*Math.max(a,b,1)?'eq':a>b?'up':'dn'}
   return {c,t:parts.length?parts.join(' '):'= last'}}
 const isBWset=s=>!!s.mode;
 function targetFor(e,wid){ if(e.warmup)return '';
@@ -367,7 +375,7 @@ function exerciseCard(w,e,i){
   const last=hist[0];
   const pr=prFor(e.ex);const uni=e.uni??isUni(e.ex);const bw=isBW(e.ex)&&!uni;
   return `<div class="ex-card" id="ex-${i}" ${e.warmup?'style="border:1px solid rgba(255,159,67,.35)"':''}>
-   <div class="ex-head row between"><div><h3 onclick="exerciseInfo('${e.ex}')" style="cursor:pointer">${esc(ex.name)} <span class="muted small">ⓘ</span></h3>${e.warmup?'<span class="pill" style="color:var(--warn)">Warm-up block</span> ':(w.entries.some((x,k)=>k<i&&x.ex===e.ex)?'<span class="pill">Working sets (round 2)</span> ':'')}${pr?`<div class="tiny muted">PR ${setStr(pr)}</div>`:''}</div>
+   <div class="ex-head row between"><div><h3 onclick="exerciseInfo('${e.ex}')" style="cursor:pointer">${esc(ex.name)} <span class="muted small">ⓘ</span></h3>${e.warmup?'<span class="pill" style="color:var(--warn)">Warm-up block</span> ':(w.entries.some((x,k)=>k<i&&x.ex===e.ex)?'<span class="pill">Working sets (round 2)</span> ':'')}${pr?`<div class="tiny muted">Best: est. 1RM ${Math.round(e1Of(pr,me().id,pr.date))} ${U()} · ${setStr(pr)}</div>`:''}</div>
      <button class="btn ghost sm" onclick="entryMenu(${i})">•••</button></div>
    ${(()=>{const g=curGym();const t=g?getSetup(e.ex,g.id):'';if(!g&&!uni)return '';return `<div class="tags">${g?`<button class="setup" onclick="editSetup('${e.ex}')">⚙️ ${t?esc(t):'Add setup'} <span class="muted">· ${esc(g.name)}</span></button>`:''}${uni?'<span class="setup" style="color:var(--partner)">R / L</span>':''}</div>`})()}
    ${last?`<div class="last">${hist.slice(0,2).map((h,k)=>`<div class="row" style="gap:8px;${k?'opacity:.7;margin-top:2px':''}"><span class="muted" style="flex:0 0 46px">${fmtDate(h.date)}</span><b>${e.warmup?'W: ':''}${compactSets(h.sets,!!e.warmup)}</b></div>`).join('')}</div>`:`<div class="last" style="border-color:var(--line);background:var(--card2)">First time logging this one</div>`}
@@ -383,7 +391,7 @@ function exerciseCard(w,e,i){
         :`<input inputmode="decimal" value="${s.w??''}" placeholder="${p?.w??''}" data-s="${i}-${j}-w" onchange="setVal(${i},${j},'w',this.value)">`}
       ${uni?`<div class="unir"><input inputmode="numeric" aria-label="Right reps" value="${s.r??''}" placeholder="${p?.r??''}" data-s="${i}-${j}-r" onchange="setVal(${i},${j},'r',this.value)"><input inputmode="numeric" aria-label="Left reps" value="${s.l??''}" placeholder="${p?.l??p?.r??''}" data-s="${i}-${j}-l" onchange="setVal(${i},${j},'l',this.value)"></div>`
         :`<input inputmode="numeric" value="${s.r??''}" placeholder="${p?.r??''}" data-s="${i}-${j}-r" onchange="setVal(${i},${j},'r',this.value)">`}
-      <button class="chk" onclick="completeSet(${i},${j})" aria-label="Done set ${j+1}">✓</button></div>${(()=>{const c=s.done&&!s.warm&&!e.warmup?cmpSet(s,p):null;return c?`<div class="beatrow"><span class="beat b-${c.c}">${c.c==='up'?'▲ ':c.c==='dn'?'▼ ':''}${c.t}</span><span class="tiny muted">vs ${p?esc(setStr(p)):''}</span></div>`:''})()}${j===curJ?quickRow(i,j,uni,s):''}`}).join('')})()}
+      <button class="chk" onclick="completeSet(${i},${j})" aria-label="Done set ${j+1}">✓</button></div>${(()=>{const c=s.done&&!s.warm&&!e.warmup?cmpSet(s,p):null;const rp=s.done&&!s.warm&&!e.warmup&&repPrFor(e.ex,s,w.id);return c||rp?`<div class="beatrow">${c?`<span class="beat b-${c.c}">${c.c==='up'?'▲ ':c.c==='dn'?'▼ ':''}${c.t}</span>`:''}${rp?'<span class="beat b-pr">🏅 Rep PR</span>':''}${c?`<span class="tiny muted">vs ${p?esc(setStr(p)):''}</span>`:''}</div>`:''})()}${j===curJ?quickRow(i,j,uni,s):''}`}).join('')})()}
     ${uni&&hintsOn()?'<div class="hint">Reps: purple = right, teal = left. Leave left blank if it matches right. Tap R/L for a different weight per side.</div>':''}
     ${i===0&&hintsOn()?'<div class="hint">Tap a set number for half or partial reps, warm-up, or a note.</div>':''}
     ${bw&&hintsOn()?'<div class="hint">Tap BW to switch: BW = bodyweight, + = weighted (added lbs), − = assisted (assist lbs)</div>':''}
@@ -472,7 +480,9 @@ function completeSet(i,j){
     s.done=true;
     const pr=prFor(e.ex);
     const c=!s.warm&&!e.warmup?cmpSet(s,prevSets(e,w.id)[j]):null;
-    if(!s.warm&&!e.warmup&&(isBW(e.ex)||+s.w>0)&&pr&&better(s,pr))toast('🏆 New PR!');
+    const work=!s.warm&&!e.warmup;
+    if(work&&pr&&better(s,pr))toast(`🏆 New best: est. 1RM ${Math.round(e1Of(s))} ${U()}`);
+    else if(work&&repPrFor(e.ex,s,w.id))toast(`🏅 Rep PR: ${repsOf(s)} reps at ${loadLbl(s)}${s.mode?'':' '+U()}`);
     else if(c?.c==='up')toast('🔥 '+c.t+' vs last time');
     Timer.start(exById(e.ex)?.rest||S.settings.rest,nextLabel(w,i,j));
     if(e.sets.every(x=>x.done)){e.open=false;save();render();
@@ -699,9 +709,9 @@ const metricUnit=(ex,m)=>m==='reps'?'reps':m==='vol'&&isBW(ex)?'':U();
 function topSet(ss,load){let t=null;for(const s of ss){if(!t||load(s)>load(t)||(load(s)===load(t)&&(+s.r||0)>(+t.r||0)))t=s}return t}
 function metricPts(ex,uid,metric){const bwEx=isBW(ex);
   return exHistory(ex,uid).slice().reverse().map(x=>{const work=x.sets.filter(s=>!s.warm),ss=(work.length?work:x.sets).flatMap(sides);
-    const base=bwEx?(bwAt(uid,x.date)||0):0;const load=s=>base+eff(s);const top=topSet(ss,s=>bwEx?eff(s):(+s.w||0));
+    const base=bwEx?+bodyAt(uid,x.date):0;const load=s=>base+eff(s);const top=topSet(ss,s=>bwEx?eff(s):(+s.w||0));
     let y;
-    if(metric==='e1rm')y=Math.round(Math.max(...ss.map(s=>e1rm(load(s),+s.r))));
+    if(metric==='e1rm')y=Math.round(Math.max(...(work.length?work:x.sets).map(s=>e1Of(s,uid,x.date))));
     else if(metric==='top')y=bwEx?eff(top):(+top.w||0);
     else if(metric==='reps')y=+top.r||0;
     else y=Math.round(ss.reduce((a,s)=>a+(bwEx&&!base?+s.r:load(s)*(+s.r||0)),0));
@@ -726,7 +736,7 @@ VIEWS.stats=()=>{
     const pts=metricPts(statEx,u.id,statMetric);
     exChart=`<div onclick="openChart()" style="cursor:pointer">${lineChart(pts,{color:u.color,unit:metricUnit(statEx,statMetric),int:statMetric==='reps',best:true})}</div><div class="tiny muted" style="text-align:right">Tap the chart for the full view</div>`;
     const pr=prFor(statEx,u.id);
-    exTable=`${pr?`<div class="small" style="margin:6px 0">Heaviest set: <span class="pr">${setStr(pr)}</span> on ${fmtDate(pr.date)}</div>`:''}
+    exTable=`${pr?`<div class="small" style="margin:6px 0">Best set: <span class="pr">${setStr(pr)}</span> (est. 1RM ${Math.round(e1Of(pr,u.id,pr.date))} ${U()}) on ${fmtDate(pr.date)}</div>`:''}
      ${h.slice().reverse().slice(0,6).map(x=>`<div class="list-item small"><span class="muted">${fmtDate(x.date)}</span><span>${x.sets.map(setStr).join(', ')}</span></div>`).join('')}`;
   }
   const wts=S.weights.filter(x=>x.user===u.id).sort((a,b)=>a.date.localeCompare(b.date));
@@ -777,8 +787,8 @@ function weeklySummary(u){
   const now=new Date(),mon=new Date(now);mon.setDate(now.getDate()-((now.getDay()+6)%7));const ws0=ymd(mon);
   const all=workoutsOf(u.id);let ws=ws0,we='9999',lbl='This week',cur=all.filter(w=>w.date>=ws);
   if(!cur.length){const pm=new Date(mon);pm.setDate(pm.getDate()-7);we=ws0;ws=ymd(pm);lbl='Last week';cur=all.filter(w=>w.date>=ws&&w.date<we);if(!cur.length)return ''}
-  const score=(sets,date,ex)=>{const base=isBW(ex)?(bwAt(u.id,date)||170):0;return Math.max(0,...sets.filter(s=>!s.warm).flatMap(sides).map(s=>e1rm(base+eff(s),+s.r||0)))};
-  const best=(sets)=>{const w=sets.filter(s=>!s.warm);return w.length?w.reduce((a,s)=>better(s,a)?s:a,null):null};
+  const score=(sets,date,ex)=>{return Math.max(0,...sets.filter(s=>!s.warm).map(s=>e1Of(s,u.id,date)))};
+  const best=(sets)=>{const w=sets.filter(s=>!s.warm);return w.length?w.reduce((a,s)=>better(s,a,u.id)?s:a,null):null};
   const rows=[];const exs=[...new Set(cur.flatMap(w=>w.entries.filter(e=>!e.warmup).map(e=>e.ex)))];
   for(const ex of exs){const h=exHistory(ex,u.id);const now_=h.filter(x=>x.date>=ws&&x.date<we),before=h.find(x=>x.date<ws);
     const nb=now_.reduce((a,x)=>score(x.sets,x.date,ex)>a.v?{v:score(x.sets,x.date,ex),x}:a,{v:0,x:null});
