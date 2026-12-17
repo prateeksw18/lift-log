@@ -187,7 +187,7 @@ input:disabled{opacity:.4}
 <nav class="tabs" id="tabs"></nav>
 
 <script>
-const APP_VERSION='2026-12-17.1';
+const APP_VERSION='2026-12-17.2';
 /* ============ Data layer ============ */
 const STORE_KEY='liftlog.v1';
 const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
@@ -886,7 +886,7 @@ function mergeData(d){const u=me().id;let n=0;
 
 for(const u of S.users){if(u.color==='#4f8cff')u.color='#a66bff';else if(u.color==='#c77dff')u.color='#2ec4b6'}
 /* one-time data fixes the user asked for: mark sets as warm-ups [id, date, exercise, set indexes] */
-const DATA_FIXES=[['warm-1207','2026-12-07','lib:Butterfly',[0,1]]];
+const DATA_FIXES=[['warm-1207','2026-12-07','lib:Butterfly',[0,1]],['warm-1130','2026-11-30','lib:Butterfly',[0,1]]];
 (function(){S.imports=S.imports||{};let ch=false;for(const [id,date,ex,idx] of DATA_FIXES){if(S.imports[id])continue;
   for(const w of S.workouts.filter(w=>w.date===date&&w.finished)){const e=w.entries.find(e=>e.ex===ex&&!e.warmup);if(e)for(const j of idx)if(e.sets[j])e.sets[j].warm=true}
   S.imports[id]=true;ch=true}if(ch)save()})();
