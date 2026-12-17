@@ -192,7 +192,7 @@ input:disabled{opacity:.4}
 <nav class="tabs" id="tabs"></nav>
 
 <script>
-const APP_VERSION='2026-12-17.9';
+const APP_VERSION='2026-12-17.10';
 /* ============ Data layer ============ */
 const STORE_KEY='liftlog.v1';
 const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
@@ -874,12 +874,12 @@ function weightInsights(u){
   if(t.need)return `<div class="card">${head}<div class="small muted" style="margin-top:6px">Log your weight at least 4 times over 10+ days to see your trend and pace.</div></div>`;
   const kcal=U()==='kg'?7700:3500,kg=U()==='kg'?t.cur:t.cur/2.2046;
   const goal=u.goal?+u.goal:null,mode=goal&&goal>t.cur+0.5?'gain':'lose';
-  const [lo,hi]=mode==='gain'?[0.25,0.5]:[0.5,1];const lw=t.cur*lo/100,hw=t.cur*hi/100;
+  const [lo,hi]=mode==='gain'?[0.25,0.5]:[0.5,0.7];const lw=t.cur*lo/100,hw=t.cur*hi/100;
   const rate=mode==='gain'?t.wk:-t.wk;const pct=Math.abs(t.pct);
   const st=rate>hw*1.1?['Faster than suggested','var(--warn)']:rate<lw*0.9?['Slower than suggested','var(--muted)']:['On pace','var(--accent2)'];
   const verb=t.wk<0?'Losing':'Gaining',daily=Math.round(Math.abs(t.wk)*kcal/7/10)*10,tlo=Math.round(lw*kcal/7/50)*50,thi=Math.round(hw*kcal/7/50)*50;
   const word=mode==='gain'?'surplus':'deficit';
-  let adj='';if(rate>hw*1.1){const d=Math.round((rate-hw)*kcal/7/50)*50;adj=mode==='gain'?`Eat about ${d} kcal less per day to keep the gain mostly muscle.`:`Eat about ${d} kcal more per day. Losing faster than 1% a week makes it harder to keep muscle and strength.`}
+  let adj='';if(rate>hw*1.1){const d=Math.round((rate-hw)*kcal/7/50)*50;adj=mode==='gain'?`Eat about ${d} kcal less per day. Faster gain mostly adds fat.`:`Eat about ${d} kcal more per day. Losing faster than this makes it harder to keep muscle.`}
   else if(rate<lw*0.9){const d=Math.round((lw-rate)*kcal/7/50)*50;adj=mode==='gain'?`Eat about ${d} kcal more per day.`:`Eat about ${d} kcal less per day, or add daily steps.`}
   let eta='';if(goal&&Math.abs(goal-t.cur)>0.5&&Math.sign(goal-t.cur)===Math.sign(t.wk)&&Math.abs(t.wk)>0.05){const wk=Math.abs(goal-t.cur)/Math.abs(t.wk);eta=`At this pace you'd reach ${goal} ${U()} around ${new Date(Date.now()+wk*7*864e5).toLocaleDateString(undefined,{month:'short',day:'numeric'})}.`}
   const line=(k,v)=>`<div class="list-item small"><span class="muted">${k}</span><span style="text-align:right">${v}</span></div>`;
@@ -889,20 +889,21 @@ function weightInsights(u){
    ${line('Suggested pace',`${num(lw)}–${num(hw)} ${U()}/wk (${lo}–${hi}%)`)}
    ${line(`Estimated ${t.wk<0?'deficit':'surplus'}`,`~${daily} kcal/day`)}
    ${line(`${word[0].toUpperCase()+word.slice(1)} for that pace`,`~${tlo}–${thi} kcal/day`)}
-   ${line('Protein',`${Math.round(kg*1.6/5)*5}–${Math.round(kg*2.2/5)*5} g/day`)}
+   ${line('Protein',`${Math.round(kg*1.6/5)*5}–${Math.round(kg*2.4/5)*5} g/day`)}
    ${adj||eta?`<div class="small" style="margin-top:8px">${[adj,eta].filter(Boolean).join(' ')}</div>`:''}
    <div class="tiny muted" style="margin-top:6px">Rough estimates from your weigh-ins, not medical advice.</div></div>`}
 function insightWhy(){openSheet(`<h3>Where these numbers come from</h3><div class="small" style="line-height:1.5">
- <p><b>Pace.</b> Losing about 0.5–1% of body weight per week helps keep muscle while dieting.<sup>1</sup> In elite athletes, a slower loss (about 0.7% a week) kept more lean mass and gained more strength than a faster one.<sup>2</sup> When gaining, about 0.25–0.5% per week is suggested.<sup>3</sup></p>
- <p><b>Deficit.</b> Your trend is a straight-line fit through the last 3 weeks of weigh-ins. Calories use the rough rule of 3,500 kcal per lb (7,700 per kg), so treat them as ballpark.</p>
- <p><b>Protein.</b> Gains in muscle from lifting level off around 1.6 g per kg of body weight per day; up to 2.2 g/kg covers most people.<sup>4</sup></p>
- <p><b>Adding weight.</b> The 🎯 target uses double progression: once every working set hits the top of your rep range, add weight. Guidelines suggest a 2–10% jump when you can do 1–2 reps more than your target.<sup>5</sup></p>
+ <p><b>Pace.</b> For people who already lift, losing about 0.5–0.7% of body weight per week helps keep muscle. Newer lifters with more body fat can go a bit faster.<sup>1</sup> When gaining, about 0.25–0.5% per week is suggested, since faster gain mostly adds fat.<sup>2</sup></p>
+ <p><b>Deficit.</b> Your trend is a straight-line fit through the last 3 weeks of weigh-ins. Calories use the rough rule of 3,500 kcal per lb (7,700 per kg), so treat them as ballpark. In lifters, deficits above about 500 kcal/day tended to block new muscle gain (strength still improved), which is one reason a slower pace is safer.<sup>3</sup></p>
+ <p><b>Protein.</b> Lifters under 65 gained more muscle at 1.6 g per kg of body weight per day or more.<sup>4</sup> Up to about 2.4 g/kg is suggested, toward the top end while dieting.<sup>1</sup></p>
+ <p><b>Adding weight.</b> Steady overload is what keeps progress going.<sup>5</sup> Adding reps or adding weight both work.<sup>6</sup> The 🎯 target uses both: add reps until every working set hits the top of your range, then add the smallest weight step.</p>
  <ol class="tiny muted" style="padding-left:18px">
- <li>Helms ER, Aragon AA, Fitschen PJ. Evidence-based recommendations for natural bodybuilding contest preparation: nutrition and supplementation. <i>J Int Soc Sports Nutr</i>. 2014;11:20.</li>
- <li>Garthe I, Raastad T, Refsnes PE, Koivisto A, Sundgot-Borgen J. Effect of two different weight-loss rates on body composition and strength and power-related performance in elite athletes. <i>Int J Sport Nutr Exerc Metab</i>. 2011;21(2):97-104.</li>
- <li>Iraki J, Fitschen P, Espinar S, Helms E. Nutrition recommendations for bodybuilders in the off-season: a narrative review. <i>Sports (Basel)</i>. 2019;7(7):154.</li>
- <li>Morton RW, Murphy KT, McKellar SR, et al. A systematic review, meta-analysis and meta-regression of the effect of protein supplementation on resistance training-induced gains in muscle mass and strength in healthy adults. <i>Br J Sports Med</i>. 2018;52(6):376-384.</li>
- <li>American College of Sports Medicine. Progression models in resistance training for healthy adults. <i>Med Sci Sports Exerc</i>. 2009;41(3):687-708.</li></ol></div>
+ <li>Naddafha S, Schoenfeld BJ, Antonio J, Stout JR. Body recomposition in adults: mechanisms, modulators, and practical algorithms for simultaneous skeletal muscle mass gain and fat mass loss. <i>J Int Soc Sports Nutr</i>. 2026;23(1):2743880.</li>
+ <li>Helms ER, Spence AJ, Sousa C, et al. Effect of small and large energy surpluses on strength, muscle, and skinfold thickness in resistance-trained individuals: a parallel groups design. <i>Sports Med Open</i>. 2023;9:102.</li>
+ <li>Murphy C, Koehler K. Energy deficiency impairs resistance training gains in lean mass but not strength: a meta-analysis and meta-regression. <i>Scand J Med Sci Sports</i>. 2022;32(1):125-137.</li>
+ <li>Nunes EA, Colenso-Semple L, McKellar SR, et al. Systematic review and meta-analysis of protein intake to support muscle mass and function in healthy adults. <i>J Cachexia Sarcopenia Muscle</i>. 2022;13(2):795-810.</li>
+ <li>Currier BS, D'Souza AC, Fiatarone Singh MA, et al. Resistance training prescription for muscle function, hypertrophy, and physical performance in healthy adults: an overview of reviews. <i>Med Sci Sports Exerc</i>. 2026;58(4):851-872.</li>
+ <li>Plotkin D, Coleman M, Van Every D, et al. Progressive overload without progressing load? The effects of load or repetition progression on muscular adaptations. <i>PeerJ</i>. 2022;10:e14142.</li></ol></div>
  <button class="btn ghost block" onclick="closeSheet()">Close</button>`)}
 function claudePrompt(kind){
   const u=viewer(),un=U(),t=wtTrend(u.id);
