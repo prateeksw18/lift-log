@@ -187,7 +187,7 @@ input:disabled{opacity:.4}
 <nav class="tabs" id="tabs"></nav>
 
 <script>
-const APP_VERSION='2026-12-17.3';
+const APP_VERSION='2026-12-17.4';
 /* ============ Data layer ============ */
 const STORE_KEY='liftlog.v1';
 const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
@@ -293,6 +293,17 @@ function cmpSet(s,p){ if(!p)return null;
   let c;if(!d&&!r)c='eq';else{const a=e1Of(s),b=e1Of(p);c=Math.abs(a-b)<.005*Math.max(a,b,1)?'eq':a>b?'up':'dn'}
   return {c,t:parts.length?parts.join(' '):'= last'}}
 const isBWset=s=>!!s.mode;
+/* compare a set with last time by WEIGHT, not by set number:
+   same weight last time -> the matching set at that weight (1st with 1st, 2nd with 2nd);
+   heavier than anything last time -> a win, shown against last time's top set;
+   otherwise -> last time's closest weight. */
+const wKey=x=>+(+(x.uni?Math.min(+x.w||0,+lw(x)||0):eff(x))).toFixed(2);
+function cmpLast(e,j,wid){const s=e.sets[j];if(s.warm||e.warmup)return null;const prev=prevSets(e,wid).filter(p=>!p.warm);if(!prev.length)return null;
+  const k=wKey(s),same=prev.filter(p=>wKey(p)===k);
+  if(same.length){const n=e.sets.slice(0,j).filter(x=>!x.warm&&wKey(x)===k).length;const ref=same[Math.min(n,same.length-1)];const c=cmpSet(s,ref);return {...c,ref,how:'same weight'}}
+  const top=Math.max(...prev.map(wKey));
+  if(k>top){const ref=prev.filter(p=>wKey(p)===top).sort((a,b)=>repsOf(b)-repsOf(a))[0];return {c:'up',t:`⬆ +${num(k-top)} ${U()}`,ref,how:'heavier',arrow:false}}
+  const ref=prev.slice().sort((a,b)=>Math.abs(wKey(a)-k)-Math.abs(wKey(b)-k)||repsOf(b)-repsOf(a))[0];return {...cmpSet(s,ref),ref,how:'closest'}}
 function targetFor(e,wid){ if(e.warmup)return '';
   const ps=prevSets(e,wid);if(!ps.length)return '';const [lo,hi]=rangeOf(e.ex);
   const top=Math.max(...ps.map(eff)),atTop=ps.filter(s=>eff(s)===top),best=Math.max(...atTop.map(repsOf));
@@ -368,7 +379,7 @@ afterRender.workout=()=>{keepAwake();const n=$('.wname');if(n)fitName(n);clearIn
 
 function exerciseCard(w,e,i){
   const ex=exById(e.ex)||{name:'(deleted)'};
-  if(e.sets.length&&e.sets.every(s=>s.done)&&!e.open){const ps=prevSets(e,w.id);const up=e.warmup?0:e.sets.filter((s,j)=>!s.warm&&cmpSet(s,ps[j])?.c==='up').length;
+  if(e.sets.length&&e.sets.every(s=>s.done)&&!e.open){const ps=prevSets(e,w.id);const up=e.warmup?0:e.sets.filter((s,j)=>!s.warm&&cmpLast(e,j,w.id)?.c==='up').length;
     return `<div class="ex-card donecard" id="ex-${i}" onclick="openEntry(${i})"><div class="row between" style="padding:12px 14px"><div style="min-width:0"><div class="row" style="gap:8px"><span class="dchk">✓</span><b>${esc(ex.name)}</b>${e.warmup?' <span class="pill" style="color:var(--warn)">warm-up</span>':''}</div><div class="small muted" style="margin:3px 0 0 32px">${compactSets(e.sets,!!e.warmup)}${up?` <span style="color:#4fd08a;font-weight:600">▲${up}</span>`:''}</div></div><span class="muted small">Edit</span></div></div>`}
   const curJ=w.entries.findIndex(x=>x.sets.some(s=>!s.done))===i?e.sets.findIndex(s=>!s.done):-1;
   const hist=exHistory(e.ex,me().id,w.id);
@@ -391,7 +402,7 @@ function exerciseCard(w,e,i){
         :`<input inputmode="decimal" value="${s.w??''}" placeholder="${p?.w??''}" data-s="${i}-${j}-w" onchange="setVal(${i},${j},'w',this.value)">`}
       ${uni?`<div class="unir"><input inputmode="numeric" aria-label="Right reps" value="${s.r??''}" placeholder="${p?.r??''}" data-s="${i}-${j}-r" onchange="setVal(${i},${j},'r',this.value)"><input inputmode="numeric" aria-label="Left reps" value="${s.l??''}" placeholder="${p?.l??p?.r??''}" data-s="${i}-${j}-l" onchange="setVal(${i},${j},'l',this.value)"></div>`
         :`<input inputmode="numeric" value="${s.r??''}" placeholder="${p?.r??''}" data-s="${i}-${j}-r" onchange="setVal(${i},${j},'r',this.value)">`}
-      <button class="chk" onclick="completeSet(${i},${j})" aria-label="Done set ${j+1}">✓</button></div>${(()=>{const c=s.done&&!s.warm&&!e.warmup?cmpSet(s,p):null;const rp=s.done&&!s.warm&&!e.warmup&&repPrFor(e.ex,s,w.id);return c||rp?`<div class="beatrow">${c?`<span class="beat b-${c.c}">${c.c==='up'?'▲ ':c.c==='dn'?'▼ ':''}${c.t}</span>`:''}${rp?'<span class="beat b-pr">🏅 Rep PR</span>':''}${c?`<span class="tiny muted">vs ${p?esc(setStr(p)):''}</span>`:''}</div>`:''})()}${j===curJ?quickRow(i,j,uni,s):''}`}).join('')})()}
+      <button class="chk" onclick="completeSet(${i},${j})" aria-label="Done set ${j+1}">✓</button></div>${(()=>{const c=s.done?cmpLast(e,j,w.id):null;const rp=s.done&&!s.warm&&!e.warmup&&repPrFor(e.ex,s,w.id);return c||rp?`<div class="beatrow">${c?`<span class="beat b-${c.c}">${c.arrow===false?'':c.c==='up'?'▲ ':c.c==='dn'?'▼ ':''}${c.t}</span>`:''}${rp?'<span class="beat b-pr">🏅 Rep PR</span>':''}${c?`<span class="tiny muted">${c.how==='heavier'?'over last top ':'vs '}${esc(setStr(c.ref))}</span>`:''}</div>`:''})()}${j===curJ?quickRow(i,j,uni,s):''}`}).join('')})()}
     ${uni&&hintsOn()?'<div class="hint">Reps: purple = right, teal = left. Leave left blank if it matches right. Tap R/L for a different weight per side.</div>':''}
     ${i===0&&hintsOn()?'<div class="hint">Tap a set number for half or partial reps, warm-up, or a note.</div>':''}
     ${bw&&hintsOn()?'<div class="hint">Tap BW to switch: BW = bodyweight, + = weighted (added lbs), − = assisted (assist lbs)</div>':''}
@@ -479,11 +490,11 @@ function completeSet(i,j){
     if(s.r===''||s.r==null){toast('Enter reps first');return}
     s.done=true;
     const pr=prFor(e.ex);
-    const c=!s.warm&&!e.warmup?cmpSet(s,prevSets(e,w.id)[j]):null;
+    const c=cmpLast(e,j,w.id);
     const work=!s.warm&&!e.warmup;
     if(work&&pr&&better(s,pr))toast(`🏆 New best: est. 1RM ${Math.round(e1Of(s))} ${U()}`);
     else if(work&&repPrFor(e.ex,s,w.id))toast(`🏅 Rep PR: ${repsOf(s)} reps at ${loadLbl(s)}${s.mode?'':' '+U()}`);
-    else if(c?.c==='up')toast('🔥 '+c.t+' vs last time');
+    else if(c?.c==='up')toast(c.how==='heavier'?`🔥 Heavier than last time: ${c.t.replace('⬆ ','')}`:'🔥 '+c.t+' vs last time');
     Timer.start(exById(e.ex)?.rest||S.settings.rest,nextLabel(w,i,j));
     if(e.sets.every(x=>x.done)){e.open=false;save();render();
       const nx=w.entries.findIndex(x=>x.sets.some(t=>!t.done));
@@ -542,7 +553,7 @@ function doFinish(){
   if(!w.entries.length){
     if(editing){if(confirm('No completed sets are left. Delete this workout for good?')){S.workouts=S.workouts.filter(x=>x!==w);save();render()}else{Object.assign(w,JSON.parse(w.editSnap),{finished:false,editSnap:w.editSnap});save();render()}return}
     if(confirm('No completed sets. Discard this workout?')){S.workouts=S.workouts.filter(x=>x!==w);save();render()}return}
-  let beat=0,tot=0;for(const e of w.entries){if(e.warmup)continue;const ps=prevSets(e,w.id);e.sets.forEach((s,j)=>{if(s.warm)return;const c=cmpSet(s,ps[j]);if(c){tot++;if(c.c==='up')beat++}})}
+  let beat=0,tot=0;for(const e of w.entries){if(e.warmup)continue;const ps=prevSets(e,w.id);e.sets.forEach((s,j)=>{if(s.warm)return;const c=cmpLast(e,j,w.id);if(c){tot++;if(c.c==='up')beat++}})}
   w.beat=beat;w.finished=true;if(editing){w.duration=JSON.parse(w.editSnap).duration;delete w.editSnap;Timer.stop();save();toast('Changes saved');render();return}
   S.settings.hintRuns=(S.settings.hintRuns||0)+1;w.duration=Math.max(1,Math.round((Date.now()-w.start)/60000));Timer.stop();save();toast(beat?`Workout saved 💪 Beat last time on ${beat}/${tot} sets 🏅`:'Workout saved 💪');render();
 }
