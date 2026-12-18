@@ -192,7 +192,7 @@ input:disabled{opacity:.4}
 <nav class="tabs" id="tabs"></nav>
 
 <script>
-const APP_VERSION='2026-12-17.11';
+const APP_VERSION='2026-12-18.1';
 /* ============ Data layer ============ */
 const STORE_KEY='liftlog.v1';
 const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
@@ -391,9 +391,9 @@ function exerciseCard(w,e,i){
   const last=hist[0];
   const pr=prFor(e.ex);const uni=e.uni??isUni(e.ex);const bw=isBW(e.ex)&&!uni;
   return `<div class="ex-card" id="ex-${i}" ${e.warmup?'style="border:1px solid rgba(255,159,67,.35)"':''}>
-   <div class="ex-head row between"><div><h3 onclick="exerciseInfo('${e.ex}')" style="cursor:pointer">${esc(ex.name)} <span class="muted small">ⓘ</span></h3>${e.warmup?'<span class="pill" style="color:var(--warn)">Warm-up block</span> ':(w.entries.some((x,k)=>k<i&&x.ex===e.ex)?'<span class="pill">Working sets (round 2)</span> ':'')}${pr?`<div class="tiny muted">Best: est. 1RM ${Math.round(e1Of(pr,me().id,pr.date))} ${U()} · ${setStr(pr)}</div>`:''}</div>
-     <div class="row" style="gap:6px;flex:none"><button class="btn ghost sm drag" onclick="reorderSheet(${i})" aria-label="Reorder exercises">⠿</button><button class="btn ghost sm" onclick="entryMenu(${i})">•••</button></div></div>
-   ${(()=>{const g=curGym();const t=g?getSetup(e.ex,g.id):'';if(!g&&!uni)return '';return `<div class="tags">${g?`<button class="setup" onclick="editSetup('${e.ex}')">⚙️ ${t?esc(t):'Add setup'} <span class="muted">· ${esc(g.name)}</span></button>`:''}${uni?'<span class="setup" style="color:var(--partner)">R / L</span>':''}</div>`})()}
+   <div class="ex-head row between"><div><h3 onclick="exerciseInfo('${e.ex}')" style="cursor:pointer">${esc(ex.name)}</h3>${e.warmup?'<span class="pill" style="color:var(--warn)">Warm-up block</span> ':(w.entries.some((x,k)=>k<i&&x.ex===e.ex)?'<span class="pill">Working sets (round 2)</span> ':'')}${pr?`<div class="tiny muted">Best: est. 1RM ${Math.round(e1Of(pr,me().id,pr.date))} ${U()} · ${setStr(pr)}</div>`:''}</div>
+     <div class="row" style="gap:6px;flex:none"><button class="btn ghost sm" onclick="entryMenu(${i})" aria-label="Exercise options">•••</button></div></div>
+   ${(()=>{const g=curGym();const t=g?getSetup(e.ex,g.id):'';if(!g&&!uni)return '';if(!t&&!uni)return '';return `<div class="tags">${t?`<button class="setup" onclick="entryMenu(${i})">⚙️ ${esc(t)}</button>`:''}${uni?'<span class="setup" style="color:var(--partner)">R / L</span>':''}</div>`})()}
    ${last?`<div class="last">${hist.slice(0,2).map((h,k)=>`<div class="row" style="gap:8px;${k?'opacity:.7;margin-top:2px':''}"><span class="muted" style="flex:0 0 46px">${fmtDate(h.date)}</span><b>${e.warmup?'W: ':''}${compactSets(h.sets,!!e.warmup)}</b></div>`).join('')}</div>`:`<div class="last" style="border-color:var(--line);background:var(--card2)">First time logging this one</div>`}
    ${(()=>{const t=targetFor(e,w.id);return t?`<div class="small" style="margin:4px 14px 0" onclick="rangeSheet('${e.ex}')">🎯 ${t} <span class="tiny muted">· ${rangeOf(e.ex).join('–')} reps</span></div>`:''})()}
    <div class="sets">
@@ -511,14 +511,16 @@ function completeSet(i,j){
 }
 function entryMenu(i){
   const w=activeWorkout(),e=w.entries[i];
+  const g=curGym();
   openSheet(`<h3>${esc(exById(e.ex)?.name)}</h3>
+   ${g?`<div class="field"><label>Machine setup at ${esc(g.name)}</label><input value="${esc(getSetup(e.ex,g.id))}" placeholder="e.g. Seat 4, pin 3, handles 2" onchange="putSetup('${e.ex}','${g.id}',this.value.trim());render()"></div>`:''}
    <div class="list-item"><span>Rep range</span><span class="row"><input type="number" inputmode="numeric" style="width:60px;text-align:center" value="${rangeOf(e.ex)[0]}" onchange="setRange('${e.ex}',0,this.value)"> – <input type="number" inputmode="numeric" style="width:60px;text-align:center" value="${rangeOf(e.ex)[1]}" onchange="setRange('${e.ex}',1,this.value)"></span></div>
    <div class="field"><label>Rest timer for this exercise (sec)</label><input type="number" inputmode="numeric" value="${exById(e.ex)?.rest||S.settings.rest}" onchange="ownEx('${e.ex}').rest=+this.value;save()"></div>
    <div class="field"><label>Exercise note</label><input value="${esc(e.note||'')}" onchange="activeWorkout().entries[${i}].note=this.value;save()"></div>
    <div class="list-item"><div><div>Warm-up block</div><div class="tiny muted">All sets here count as warm-ups (no PRs, kept out of progress graphs)</div></div><button class="btn ${e.warmup?'':'ghost'} sm" onclick="toggleBlockWarm(${i})">${e.warmup?'On':'Off'}</button></div>
    <div class="list-item"><div><div>Track right / left separately</div><div class="tiny muted">For one-arm or one-leg movements</div></div><button class="btn ${(e.uni??isUni(e.ex))?'':'ghost'} sm" onclick="toggleUni(${i})">${(e.uni??isUni(e.ex))?'On':'Off'}</button></div>
    <button class="btn ghost block" onclick="addWorkingBlock(${i})">Add working sets of this later</button><div style="height:8px"></div>
-   <button class="btn ghost block" onclick="reorderSheet(${i})">Reorder exercises</button><div style="height:8px"></div>
+   <button class="btn ghost block" onclick="reorderSheet(${i})">Reorder exercises <span class="tiny muted">(or hold the name)</span></button><div style="height:8px"></div>
    <button class="btn ghost block" onclick="exerciseInfo('${e.ex}')">History & instructions</button><div style="height:8px"></div>
    <button class="btn danger block" onclick="removeEntry(${i})">Remove exercise</button>`);
 }
