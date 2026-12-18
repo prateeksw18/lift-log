@@ -186,13 +186,13 @@ input:disabled{opacity:.4}
   <div class="tmain"><div class="t" id="timerT">1:30</div><div class="tsub"><div id="timerL">Rest</div><div class="tiny muted" id="timerN"></div></div></div>
   <div class="tbtns"><button class="btn ghost sm" onclick="Timer.add(-15)" aria-label="15 seconds less">−15</button><button class="btn ghost sm" onclick="Timer.add(15)" aria-label="15 seconds more">+15</button><button class="btn sm" onclick="Timer.stop()">Skip</button></div>
 </div>
-<div class="sheet-bg" id="sheetBg" onclick="closeSheet()"></div>
+<div class="sheet-bg" id="sheetBg" onclick="closeSheet();render()"></div>
 <div class="sheet" id="sheet"><div class="grab"></div><div id="sheetBody"></div></div>
 <div class="toast" id="toast"></div>
 <nav class="tabs" id="tabs"></nav>
 
 <script>
-const APP_VERSION='2026-12-18.1';
+const APP_VERSION='2026-12-18.2';
 /* ============ Data layer ============ */
 const STORE_KEY='liftlog.v1';
 const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
@@ -487,6 +487,7 @@ function nextLabel(w,i,j){const e=w.entries[i];let k=e.sets.findIndex((s,t)=>t>j
   const n=w.entries.findIndex(x=>x.sets.some(s=>!s.done));return n>=0?`${exById(w.entries[n].ex)?.name} · set ${w.entries[n].sets.findIndex(s=>!s.done)+1}`:''}
 function completeSet(i,j){
   const w=activeWorkout(),e=w.entries[i],s=e.sets[j];
+  if(s.done&&s._t&&Date.now()-s._t<600)return;
   if(!s.done){
     const p=prevSets(e,w.id)[j]||e.sets[j-1];
     const typedR=!(s.r===''||s.r==null);
@@ -495,7 +496,7 @@ function completeSet(i,j){
     if(uni){s.uni=true;if((s.l===''||s.l==null))s.l=(typedR?s.r:(p?.l??p?.r??''));if((s.wl===''||s.wl==null)&&p?.uni&&+lw(p)!==+p.w)s.wl=p.wl;
       if(s.r===''||s.l===''||s.r==null||s.l==null){toast('Enter reps for both sides');return}}else delete s.uni;
     if(s.r===''||s.r==null){toast('Enter reps first');return}
-    s.done=true;
+    s.done=true;Object.defineProperty(s,'_t',{value:Date.now(),enumerable:false,configurable:true,writable:true});
     const pr=prFor(e.ex);
     const c=cmpLast(e,j,w.id);
     const work=!s.warm&&!e.warmup;
@@ -503,7 +504,7 @@ function completeSet(i,j){
     else if(work&&repPrFor(e.ex,s,w.id))toast(`🏅 Rep PR: ${repsOf(s)} reps at ${loadLbl(s)}${s.mode?'':' '+U()}`);
     else if(c?.c==='up')toast(c.how==='heavier'?`🔥 Heavier than last time: ${c.t.replace('⬆ ','')}`:'🔥 '+c.t+' vs last time');
     Timer.start(exById(e.ex)?.rest||S.settings.rest,nextLabel(w,i,j));
-    if(e.sets.every(x=>x.done)){e.open=false;save();render();
+    if(e.sets.every(x=>x.done)){e.open=false;window._fold=Date.now();save();render();
       const nx=w.entries.findIndex(x=>x.sets.some(t=>!t.done));
       if(nx>=0)setTimeout(()=>document.getElementById('ex-'+nx)?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'}),80);return}
   }else s.done=false;
@@ -547,7 +548,7 @@ function reorderSheet(hi){const w=activeWorkout();if(!w)return;
   document.addEventListener('pointermove',ev=>{if(t&&Math.hypot(ev.clientX-x0,ev.clientY-y0)>10)cancel()});
   document.addEventListener('pointerup',cancel);document.addEventListener('pointercancel',cancel);
   document.addEventListener('click',ev=>{if(window._lp&&Date.now()-window._lp<700&&ev.target.closest?.('.ex-head')){ev.stopPropagation();ev.preventDefault()}},true)})();
-function openEntry(i){const e=activeWorkout().entries[i];e.open=true;save();render()}
+function openEntry(i){if(Date.now()-(window._fold||0)<800)return;const e=activeWorkout().entries[i];e.open=true;save();render()}
 function quickRow(i,j,uni,s){const wOff=s.mode==='bw';const b=(lbl,f)=>`<button onclick="${f}">${lbl}</button>`;
   const wb=wOff?'':(uni?b('−5',`nudge(${i},${j},'w',-5)`)+b('+5',`nudge(${i},${j},'w',5)`):b('−5',`nudge(${i},${j},'w',-5)`)+b('−2.5',`nudge(${i},${j},'w',-2.5)`)+b('+2.5',`nudge(${i},${j},'w',2.5)`)+b('+5',`nudge(${i},${j},'w',5)`));
   const rb=uni?`<span class="ql" style="color:var(--accentText)">R</span>${b('−1',`nudge(${i},${j},'r',-1)`)}${b('+1',`nudge(${i},${j},'r',1)`)}<span class="ql" style="color:var(--partner)">L</span>${b('−1',`nudge(${i},${j},'l',-1)`)}${b('+1',`nudge(${i},${j},'l',1)`)}`
